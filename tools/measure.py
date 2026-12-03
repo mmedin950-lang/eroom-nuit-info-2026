@@ -26,14 +26,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = None
+DIST = Path(os.environ.get("EROOM_DIST", ROOT / "dist")).resolve()
 if len(sys.argv) > 1:
     BASE = sys.argv[1].rstrip("/") + "/"
 else:  # serve dist/ ourselves, like a static host (gzip), on a free port
-    if not (ROOT / "dist" / "index.html").exists():
-        sys.exit("dist/ is missing: run `python3 build.py dist` first")
+    if not (DIST / "index.html").exists():
+        sys.exit(f"{DIST} is missing: run `python3 build.py dist` first")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
-    SERVER = subprocess.Popen(["node", str(ROOT / "serve.mjs"), str(ROOT / "dist"), str(port)],
+    SERVER = subprocess.Popen(["node", str(ROOT / "serve.mjs"), str(DIST), str(port)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     BASE = f"http://localhost:{port}/"
     for _ in range(50):
@@ -41,7 +42,10 @@ else:  # serve dist/ ourselves, like a static host (gzip), on a free port
         except Exception: time.sleep(0.1)
     else: SERVER.kill(); sys.exit("local server did not start")
 AXE = Path(os.environ.get("AXE", ROOT / "node_modules" / "axe-core" / "axe.min.js"))
-OUT = ROOT / "measures"; (OUT / "screens").mkdir(parents=True, exist_ok=True)
+OUT = Path(os.environ.get("EROOM_OUT", ROOT / "measures")); (OUT / "screens").mkdir(parents=True, exist_ok=True)
+# number of steps: from the build report when available (local runs), else 5
+try: N = len(json.loads((DIST / "rapport.json").read_text())["steps"])
+except Exception: N = int(os.environ.get("EROOM_STEPS", 5))
 LIMIT, THRESHOLD = 2 / 3, 10 * 1024
 WALKS, STEPS = 30, 8
 LANGS, SLUGS = ["fr", "en", "ar"], ["index", "methode", "mesure", "parcours", "apropos"]
@@ -166,7 +170,7 @@ def main():
         # ---------------- E: every page opened directly
         ctx = b.new_context(); page = ctx.new_page(); net = Net(ctx, page, cache=False)
         direct, mism = [], 0
-        urls = [""] + [f"{l}/{k}/{s}.html" for l in LANGS for k in range(5) for s in SLUGS]
+        urls = [""] + [f"{l}/{k}/{s}.html" for l in LANGS for k in range(N) for s in SLUGS]
         for u in urls:
             net.reset()
             try: page.evaluate("sessionStorage.clear()")
@@ -188,7 +192,7 @@ def main():
         net = Net(ctx, page, cache=False, throttle={"offline": False, "latency": 150,
                   "downloadThroughput": 1.6e6 / 8, "uploadThroughput": 750e3 / 8})
         mob, url = [], BASE
-        for k in range(5):
+        for k in range(N):
             net.reset(); page.goto(url); settle(page)
             nav = page.evaluate("JSON.stringify(performance.getEntriesByType('navigation')[0])")
             nav = json.loads(nav)
@@ -196,7 +200,7 @@ def main():
             mob.append({"url": short(page.url), "step": k + 1, "wire": t["wire"], "body": t["body"],
                         "load_ms": round(nav["loadEventEnd"]), "overflow": page.evaluate("document.documentElement.scrollWidth > innerWidth")})
             page.screenshot(path=str(OUT / "screens" / f"mobile-step{k + 1}.png"))
-            url = BASE + f"fr/{k + 1}/{['methode', 'mesure', 'parcours', 'apropos', 'index'][k]}.html"
+            url = BASE + f"fr/{k + 1}/{SLUGS[(k + 1) % len(SLUGS)]}.html"
         ctx.close()
         run["F_mobile"] = {"device": "Pixel 7 (emulated)", "network": "150 ms RTT, 1.6 Mbit/s down, 0.75 Mbit/s up, no cache", "path": mob}
 
@@ -219,7 +223,7 @@ def main():
             ctx = b.new_context(); page = ctx.new_page()
             res = []
             for l in LANGS:
-                for k in range(5):
+                for k in range(N):
                     for s in ["index", "mesure"]:
                         page.goto(BASE + f"{l}/{k}/{s}.html"); settle(page)
                         page.add_script_tag(content=src)
@@ -231,6 +235,29 @@ def main():
                              "pages": len(res), "pages_with_violations": sum(1 for r in res if r["violations"]),
                              "violation_types": ids, "detail": res}
             P += [f"H {r['url']}: {v['id']} ({v['impact']})" for r in res for v in r["violations"]]
+        # ---------------- I: fallback world (<picture>): a browser without AVIF loads <img src>
+        if any("<picture>" in f.read_text("utf-8") for f in DIST.glob("*/0/*.html")):
+            ctx = b.new_context(); page = ctx.new_page(); net = Net(ctx, page, cache=False)
+            page.route(re.compile(r".*\.html$|.*/$"), lambda route: route.fulfill(response=route.fetch(),
+                       body=re.sub(r"<source [^>]*>", "", route.fetch().text())))
+            fb = []
+            for l in LANGS:
+                url = BASE + f"{l}/0/index.html"
+                for k in range(N):
+                    net.reset(); page.goto(url); settle(page)
+                    t, mt = net.totals(), meter(page)
+                    imgs = [x["url"].rsplit("/", 1)[-1] for x in net.r.values() if re.search(r"\.(webp|avif|png|jpe?g)$", x.get("url", ""))]
+                    fb.append({"url": short(page.url), "step": k + 1, "body": t["body"], "wire": t["wire"], "images": imgs,
+                               "live_kb": mt["live_kb"], "printed_kb": mt["static_kb"]})
+                    url = BASE + f"{l}/{k + 1}/{SLUGS[(k + 1) % len(SLUGS)]}.html"
+            ctx.close()
+            for a, c in zip(fb, fb[1:]):
+                if c["step"] == 1: continue
+                for m in ("body", "wire"):
+                    if not rule_ok(a[m], c[m]): P.append(f"I fallback [{m}] {a['url']} {a[m]} -> {c['url']} {c[m]}")
+            P += [f"I {x['url']}: fallback loaded {x['images']}" for x in fb if any(i.endswith(".avif") for i in x["images"])]
+            run["I_fallback"] = {"how": "HTML served without <source> elements, as a browser without AVIF support would use it",
+                                 "path": fb, "note": "printed static weight is the AVIF one; the live meter shows the real fallback weight"}
         b.close()
     run["finished"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (OUT / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False))

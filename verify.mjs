@@ -8,6 +8,9 @@
 // It also checks that every page shows the EROOM meter (page + session), that
 // the article text is identical at every step, and that no hidden request
 // (favicon, third party) can add bytes. Exit code 1 on any problem.
+// <picture> elements: a browser downloads ONE candidate. The rule is checked
+// in two worlds, "modern" (first <source>, e.g. AVIF) and "fallback" (<img src>),
+// so no browser can receive a page that breaks the rule.
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
@@ -40,11 +43,19 @@ const rel = (p) => relative(DIST, p) || '.';
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/[\d\s.,]+/g, ' ').trim();
 
 const pages = {}, problems = [], articles = {};
+let hasPicture = false;
 for (const file of files) {
   const html = readFileSync(file, 'utf8');
-  const res = new Set(), links = new Set();
+  const res = new Set(), links = new Set(), modern = new Set(), fallback = new Set();
   const local = (u) => !/^(https?:|data:|mailto:|#)/.test(u);
-  for (const [, u] of html.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/g))
+  let flat = html;
+  for (const [all, inner] of html.matchAll(/<picture>([\s\S]*?)<\/picture>/g)) {
+    const src = inner.match(/<source\b[^>]*?\bsrcset="([^"]+)"/), img = inner.match(/<img\b[^>]*?\bsrc="([^"]+)"/);
+    if (!src || !img) problems.push(`${rel(file)}: <picture> without <source srcset> and <img src>`);
+    else { modern.add(resolve(dirname(file), src[1])); fallback.add(resolve(dirname(file), img[1])); }
+    flat = flat.replace(all, '');
+  }
+  for (const [, u] of flat.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/g))
     if (!local(u) && !u.startsWith('data:') && !/^https?:/.test(u)) continue;
     else if (/^https?:/.test(u)) problems.push(`${rel(file)}: third-party resource ${u}`);
     else if (local(u) && !/\.html$/.test(u)) res.add(resolve(dirname(file), u));
@@ -61,13 +72,17 @@ for (const file of files) {
     const key = rel(file).replace(/\/\d+\//, '/*/');
     (articles[key] ||= []).push([rel(file), text(art[1])]);
   }
-  const w = { ...sizes(file) };
-  for (const r of res) {
-    if (!existsSync(r)) { problems.push(`${rel(file)}: missing resource ${rel(r)}`); continue; }
-    const s = sizes(r);
-    for (const m of M) w[m] += s[m];
-  }
-  pages[file] = { w, links: [...links] };
+  const weigh = (extra) => {
+    const w = { ...sizes(file) };
+    for (const r of [...res, ...extra]) {
+      if (!existsSync(r)) { problems.push(`${rel(file)}: missing resource ${rel(r)}`); continue; }
+      const s = sizes(r);
+      for (const m of M) w[m] += s[m];
+    }
+    return w;
+  };
+  if (modern.size) hasPicture = true;
+  pages[file] = { w: weigh(modern), wf: weigh(fallback), links: [...links] };
 }
 
 // same article text at every step (numbers excluded: the report tables hold measured values)
@@ -80,16 +95,20 @@ for (const [key, list] of Object.entries(articles)) {
 
 let checked = 0;
 const worst = Object.fromEntries(M.map((m) => [m, [0, '']]));
+const worstF = Object.fromEntries(M.map((m) => [m, [0, '']]));
 for (const [p, P] of Object.entries(pages)) {
   for (const q of P.links) {
     const Q = pages[q];
     if (!Q) { problems.push(`${rel(p)}: broken link ${rel(q)}`); continue; }
     checked++;
-    for (const m of M) {
-      const a = P.w[m], b = Q.w[m], r = b / a;
-      if (b > THRESHOLD && r > worst[m][0]) worst[m] = [r, `${rel(p)} -> ${rel(q)}`];
-      if (!(b <= LIMIT * a || b <= THRESHOLD))
-        problems.push(`[${m}] ${rel(p)} (${a} B) -> ${rel(q)} (${b} B): ratio ${r.toFixed(3)} and above threshold`);
+    for (const [key, W, tag] of [['w', worst, ''], ['wf', worstF, 'fallback ']]) {
+      if (key === 'wf' && !hasPicture) continue;
+      for (const m of M) {
+        const a = P[key][m], b = Q[key][m], r = b / a;
+        if (b > THRESHOLD && r > W[m][0]) W[m] = [r, `${rel(p)} -> ${rel(q)}`];
+        if (!(b <= LIMIT * a || b <= THRESHOLD))
+          problems.push(`[${tag}${m}] ${rel(p)} (${a} B) -> ${rel(q)} (${b} B): ratio ${r.toFixed(3)} and above threshold`);
+      }
     }
   }
 }
@@ -99,12 +118,16 @@ const summary = {
   pages: files.length, links_checked: checked, article_groups_compared: textGroups,
   heaviest_raw: Math.max(...all), lightest_raw: Math.min(...all),
   worst_ratio_above_threshold: Object.fromEntries(M.map((m) => [m, { ratio: +worst[m][0].toFixed(4), link: worst[m][1] }])),
+  ...(hasPicture ? { fallback_world: {
+    heaviest_raw: Math.max(...Object.values(pages).map((x) => x.wf.raw)),
+    worst_ratio_above_threshold: Object.fromEntries(M.map((m) => [m, { ratio: +worstF[m][0].toFixed(4), link: worstF[m][1] }])) } } : {}),
   problems,
 };
 writeFileSync(join(DIST, 'verify.json'), JSON.stringify(summary, null, 1));
 console.log(`pages: ${files.length}   internal links checked: ${checked}   article texts compared: ${textGroups} groups`);
 console.log(`heaviest: ${summary.heaviest_raw} B   lightest: ${summary.lightest_raw} B`);
 for (const m of M) console.log(`worst ratio ${m.padEnd(3)} (pages above threshold): ${worst[m][0].toFixed(3)}  ${worst[m][1]}`);
+if (hasPicture) for (const m of M) console.log(`fallback world (<img src>) worst ${m.padEnd(3)}: ${worstF[m][0].toFixed(3)}  ${worstF[m][1]}`);
 if (problems.length) {
   console.log(`\nFAIL — ${problems.length} problem(s):`);
   problems.slice(0, 40).forEach((x) => console.log('  ' + x));
