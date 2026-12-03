@@ -253,7 +253,7 @@ def main():
         if any("<picture>" in f.read_text("utf-8") for f in DIST.glob("*/0/*.html")):
             ctx = b.new_context(); page = ctx.new_page(); net = Net(ctx, page, cache=False)
             page.route(re.compile(r".*\.html$|.*/$"), lambda route: route.fulfill(response=route.fetch(),
-                       body=re.sub(r"<source [^>]*>", "", route.fetch().text())))
+                       body=route.fetch().text().replace('type="image/avif"', 'type="image/xxxx"')))
             fb = []
             for l in LANGS:
                 url = BASE + f"{l}/0/index.html"
@@ -274,7 +274,7 @@ def main():
             P += [f"I {x['url']}: shows {x['printed_kb']} KB, real {x['body'] / 1024:.3f} KB (live {x['live_kb']})"
                   for x in fb if x["printed_kb"] is None or abs(x["body"] / 1024 - x["printed_kb"]) > 0.051
                   or x["live_kb"] is None or abs(x["body"] / 1024 - x["live_kb"]) > 0.051]
-            run["I_fallback"] = {"how": "HTML served without <source> elements, as a browser without AVIF support would use it",
+            run["I_fallback"] = {"how": "type=\"image/avif\" replaced by an unknown type of the same length: the browser skips the AVIF source exactly like a browser without AVIF, and receives the same number of bytes",
                                  "path": fb, "check": "shown page weight must equal the bytes really received (DevTools), to 0.1 KB"}
         # ---------------- J: JavaScript disabled (with AVIF, and without AVIF)
         if any("<picture>" in f.read_text("utf-8") for f in DIST.glob("*/0/*.html")):
@@ -287,7 +287,7 @@ def main():
                 ctx = b.new_context(java_script_enabled=False); page = ctx.new_page(); net = Net(ctx, page, cache=False)
                 if world == "fallback":
                     page.route(re.compile(r".*\.html$|.*/$"), lambda route: route.fulfill(response=route.fetch(),
-                               body=re.sub(r"<source [^>]*>", "", route.fetch().text())))
+                               body=route.fetch().text().replace('type="image/avif"', 'type="image/xxxx"')))
                 for l in LANGS:
                     for k in range(N):
                         u = f"{l}/{k}/{SLUGS[k % len(SLUGS)]}.html"
@@ -298,7 +298,7 @@ def main():
                 ctx.close()
             P += [f"J no-JS {x['world']} {x['url']}: shows {x['shown_kb']} KB, real {x['body'] / 1024:.3f} KB"
                   for x in jres if x["shown_kb"] is None or abs(x["body"] / 1024 - x["shown_kb"]) > 0.051]
-            run["J_no_js"] = {"how": "JavaScript disabled; 'avif' = normal page, 'fallback' = <source> removed (browser without AVIF). "
+            run["J_no_js"] = {"how": "JavaScript disabled; 'avif' = normal page, 'fallback' = AVIF source given an unknown type of the same length (browser without AVIF). "
                                      "Shown weight: the printed page weight, or in fallback the WebP weight given in <noscript>",
                               "pages": len(jres), "max_gap_kb": round(max(abs(x["body"] / 1024 - x["shown_kb"]) for x in jres if x["shown_kb"] is not None), 3),
                               "detail": jres}
