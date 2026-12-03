@@ -1,43 +1,70 @@
 # EROOM — la loi de Moore à l'envers
 
-Nuit de l'Info 2026 · défi « Vous connaissez la loi de Moore ? Découvrez EROOM ! » (Université d'Angers, éco-conception).
+**Nuit de l'Info 2026 · défi « Vous connaissez la loi de Moore ? découvrez EROOM !! »** (pôle Université d'Angers, thème éco-conception).
 
-**Règle du défi :** la première page charge tout ; à chaque changement de page, le poids baisse d'au moins un tiers, jusqu'à un seuil minimum que nous fixons. **Notre seuil : 10 ko.**
+Un site en français, anglais et arabe où **chaque changement de page pèse au plus deux tiers de la page précédente**, jusqu'au **seuil de 10 ko** que nous avons choisi. La première page est complète et construite normalement, sans octet ajouté. Un compteur visible sur tout le parcours affiche le poids de la page courante et le poids total de la session, mesurés par le navigateur du visiteur.
 
-## Résultat mesuré (Chrome réel, cache désactivé, octets transférés)
+## Résultats (dernier passage documenté)
 
-| Étape | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|
-| Poids (ko) | 206 | 116 | 64 | 36 | 20 | 11 | 5,8 | 1,9 |
+<!-- RESULTS:START (généré par tools/report.py) -->
+| Indicateur | Résultat |
+|---|---|
+| Pages générées (3 langues × 5 pages × 5 étapes + accueil) | 76 |
+| Liens internes vérifiés (tous) | 532 — **0 problème** |
+| Première page (français, complète) | 77,0 ko, **non gonflée** (WebP 1600 px q80, police WOFF2 18 ko) |
+| Seuil minimum choisi | 10 ko — étape 5 : 4,7 à 6,1 ko |
+| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,619 / 0,580 / 0,573 (limite 0,667) |
+| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
+| Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
+| Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 702 ms à l'étape 1 → 2,7 ko en 175 ms à l'étape 5 |
+| Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
+| Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 
-Pire rapport entre deux pages consécutives, **sur tous les liens du site** : 0,58 (brut), 0,59 (gzip), 0,59 (brotli) ; 0,595 mesuré dans Chrome. Limite : 0,667.
+Détails et méthodologie : [PERFORMANCE.md](PERFORMANCE.md).
+<!-- RESULTS:END -->
 
-## Principe
+## Comment ça marche
 
-Le poids dépend du **nombre de pages vues**, pas de l'adresse. Chaque page existe en 8 versions (`/0/` … `/7/`) ; les liens de l'étape *k* mènent toujours à l'étape *k+1*. Sans cookie, sans serveur, sans JavaScript obligatoire.
+Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adresse. Chaque page existe en 5 versions (`/fr/0/` … `/fr/4/`). Les liens de l'étape *k* mènent toujours à l'étape *k+1*, changement de langue compris. Pas de cookie, pas de serveur applicatif : l'étape est dans l'adresse.
 
-Le générateur mesure d'abord l'étape plancher (HTML pur), puis fixe chaque budget au-dessus : `W(k) = W(k+1) / 0,57`. L'image source unique est réencodée **pour chaque page** afin que toutes les pages d'une étape pèsent presque le même poids : la règle est garantie pour **n'importe quel parcours**, pas seulement pour une démo.
+| Étape | Ce qui change |
+|---|---|
+| 1 · complète | police Fraunces (FR/EN), image WebP 1600 px q80, feuille de style |
+| 2 · sans police | polices du système, image réencodée |
+| 3 · image allégée | image plus petite |
+| 4 · tramage | image 1 bit en deux tons, styles intégrés à la page |
+| 5 · l'essentiel | HTML structuré sans image, sous 10 ko |
 
-Ordre de suppression : police dessinée → résolution de l'image → script de mesure → couleur (tramage 1 bit) → feuille de style externe → image (remplacée par sa description).
+À chaque étape, le générateur **dégrade le moins possible** : il cherche la meilleure image qui garde la page la plus lourde de l'étape sous 62 % de la page la plus légère de l'étape précédente. Il ne remplit jamais un budget. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
 
-## Preuves
+## Arborescence
 
-- `build.py` — générateur ; échoue si la règle n'est pas tenue.
-- `verify.mjs` — vérificateur **indépendant** (Node, zéro dépendance) : parse le HTML produit, additionne toutes les ressources, teste chaque lien interne réel en brut, gzip et brotli.
-- `tools/browser_test.py` — Chrome réel, cache désactivé, 20 parcours aléatoires de 11 clics ; échoue sur toute requête tierce, toute erreur HTTP ou tout rapport > 2/3.
-- Compteur EROOM affiché sur chaque page + mesure en direct dans le navigateur (Resource Timing API) aux étapes 1 à 4.
-- `dist/rapport.json` — tous les poids, page par page.
+```
+build.py                 générateur (Python 3 + Pillow + brotli)
+verify.mjs               vérificateur indépendant (Node 18+, aucune dépendance)
+serve.mjs                petit serveur statique avec gzip, pour les tests
+src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)
+src/assets/              feuille de style, police (OFL), image source
+tools/make_wafer.py      génère l'image source (déterministe)
+tools/measure.py         passage de mesure documenté dans Chrome
+tools/report.py          génère PERFORMANCE.md et le bloc de résultats ci-dessus
+measures/                résultats du passage de référence (JSON + captures mobiles)
+docs/                    guides d'exécution locale et de déploiement
+REQUIREMENTS.md          conditions officielles → implémentation → preuve
+PERFORMANCE.md           rapport de performance unifié
+```
 
-## Utilisation
+## Démarrage rapide
 
 ```
 pip install pillow brotli
 python3 build.py dist && node verify.mjs dist
-node serve.mjs dist 8080 &  python3 tools/browser_test.py http://localhost:8080/
+node serve.mjs dist 8080      # puis http://localhost:8080/
 ```
 
-Le contenu est dans `src/content/*.md` : remplacez-le par celui de votre sujet, le moteur s'occupe du reste. Le workflow `.github/workflows/pages.yml` ne publie que si `verify.mjs` passe.
+Détails : [docs/LOCAL.md](docs/LOCAL.md) · Déploiement : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
 ## Crédits
 
-Méthode EROOM : [Boavizta](https://boavizta.org/eroom), CC BY-SA 4.0. Police Fraunces : SIL OFL 1.1 (`dist/a/FRAUNCES-OFL.txt`). Image : générée par `tools/make_wafer.py`.
+Méthode EROOM : [Boavizta](https://boavizta.org/eroom), CC BY-SA 4.0. Police Fraunces : SIL OFL 1.1 (`src/assets/FRAUNCES-OFL.txt`). Image : générée par `tools/make_wafer.py`.

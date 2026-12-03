@@ -113,7 +113,7 @@ def main():
         run["A_no_cache"] = {"walks": WALKS, "clicks_per_walk": STEPS, "page_changes": len(pairs),
                              "worst_ratio_above_threshold": {"body": worst("body"), "wire": worst("wire")},
                              "violations": sum(1 for a, c in pairs for m in ("body", "wire") if not rule_ok(a[m], c[m])),
-                             "example_walk": walks[0], "walks": walks}
+                             "example_walk": walks[0], "all_walks": walks}
 
         # ---------------- B, C, D: cache enabled, same path as walk 0
         ctx = b.new_context(); page = ctx.new_page(); net = Net(ctx, page, cache=True)
