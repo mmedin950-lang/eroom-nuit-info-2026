@@ -66,7 +66,7 @@ UI = {
             "image AVIF {w} px ou WebP {wf} px selon le navigateur",
             "image en deux tons {w} px, styles intégrés", "texte structuré, sans image"],
    "step": "Étape {k} sur {n}", "page": "Cette page", "session": "Votre session",
-   "pages": "pages vues :", "sent": "transférés", "atleast": "≥ {p} %", "cut": "Réduction garantie", "ref": "page de référence",
+   "pages": "pages vues :", "sent": "transférés", "atleast": "≥ {p} %", "cut": "Réduction garantie", "ref": "page de référence", "under": "page sous le seuil de {t} ko",
    "full": "Économie vs version complète", "floor": "Seuil de {t} ko atteint",
    "live": "Mesuré par votre navigateur : {d} ko pour cette page, dont {t} ko transférés{r}.",
    "rel": " · {p} % par rapport à la page précédente",
@@ -84,7 +84,7 @@ UI = {
             "{w} px AVIF or {wf} px WebP image depending on the browser",
             "two-tone {w} px image, inline styles", "structured text, no image"],
    "step": "Step {k} of {n}", "page": "This page", "session": "Your session",
-   "pages": "pages viewed:", "sent": "transferred", "atleast": "≥ {p} %", "cut": "Guaranteed reduction", "ref": "reference page",
+   "pages": "pages viewed:", "sent": "transferred", "atleast": "≥ {p} %", "cut": "Guaranteed reduction", "ref": "reference page", "under": "page under the {t} KB threshold",
    "full": "Saving vs full version", "floor": "{t} KB threshold reached",
    "live": "Measured by your browser: {d} KB for this page, {t} KB of it transferred{r}.",
    "rel": " · {p} % vs the previous page",
@@ -102,7 +102,7 @@ UI = {
             "صورة AVIF بعرض {w} بكسل أو WebP بعرض {wf} بكسل حسب المتصفح",
             "صورة بلونين بعرض {w} بكسل وتنسيق داخلي", "نص منظم بلا صورة"],
    "step": "الخطوة {k} من {n}", "page": "هذه الصفحة", "session": "جلستك",
-   "pages": "الصفحات المعروضة:", "sent": "منقولة", "atleast": "{p} % على الأقل", "cut": "التخفيض المضمون", "ref": "الصفحة المرجعية",
+   "pages": "الصفحات المعروضة:", "sent": "منقولة", "atleast": "{p} % على الأقل", "cut": "التخفيض المضمون", "ref": "الصفحة المرجعية", "under": "صفحة تحت حد {t} ك.ب",
    "full": "التوفير مقارنة بالنسخة الكاملة", "floor": "تم بلوغ حد {t} ك.ب",
    "live": "قاسها متصفحك: {d} ك.ب لهذه الصفحة، منها {t} ك.ب منقولة{r}.",
    "rel": " · {p} % مقارنة بالصفحة السابقة",
@@ -135,7 +135,7 @@ JS = ('<script>(function(){var D=document,h=D.documentElement,c=h.lang=="en"?"."
       'performance.getEntriesByType("navigation").concat(performance.getEntriesByType("resource"))'
       '.forEach(function(e){d+=e.decodedBodySize||0;t+=e.transferSize||0});'
       'var v=performance.getEntriesByType("navigation")[0],y=v&&v.type,o=y=="back_forward"||y=="reload",'
-      'r=!o&&S.p?l.dataset.r.replace("{p}",Math.round((d/S.p-1)*100)):"";S.t+=t;if(!o){S.d+=d;S.n++;S.p=d}'
+      'r=!o&&S.p?l.dataset.r.replace("{p}",(d>S.p?"+":"")+Math.round((d/S.p-1)*100)):"";S.t+=t;if(!o){S.d+=d;S.n++;S.p=d}'
       'try{sessionStorage.setItem(K,JSON.stringify(S))}catch(e){}show(S);$("ew").textContent=f(d);'
       'l.textContent=l.dataset.t.replace("{d}",f(d)).replace("{t}",f(t)).replace("{r}",r)},50)});'
       'addEventListener("pageshow",function(e){var S=e.persisted&&get();S&&show(S)})})()</script>')
@@ -227,7 +227,9 @@ def render(p, k, site, n, img):
     else:
         lo, lof = n.get(("min", k - 1), 0), n.get(("minf", k - 1), 0)
         worst = max(me / lo if lo else 1, mef / lof if lof else 1)
-        rows.append((u["cut"], u["atleast"].format(p=pct_floor(worst))))
+        # last step: its links lead to pages of the same step, so no reduction is promised there:
+        # the page is under the threshold, which is what the official rule asks
+        rows.append((u["cut"], u["under"].format(t=THRESHOLD // 1024) if k == FLOOR else u["atleast"].format(p=pct_floor(worst))))
         worst = max(me / full if full else 1, mef / fullf if fullf else 1)
         rows.append((u["full"], u["atleast"].format(p=pct_floor(worst))))
     dl = "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows)
