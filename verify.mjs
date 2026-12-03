@@ -172,8 +172,9 @@ for (const [f, P] of Object.entries(pages)) {
     wantKb.forEach((w, j) => { claimsChecked++; if (!near(kb[j], w, 0.05)) problems.push(`${rel(f)}: table step ${k + 1} column ${j + 1}: ${kb[j]} KB, real ${w.toFixed(3)} KB`); });
     if (k >= 1) M.forEach((m, j) => {
       const want = stat.w[m][k].max / stat.w[m][k - 1].min; claimsChecked++;
-      // 0.001: display precision (0.0005) + brotli/gzip size differences between Python (build) and Node (here)
-      if (!near(ra[j], want, 0.001)) problems.push(`${rel(f)}: table step ${k + 1} ${m} ratio ${ra[j]}, real ${want.toFixed(4)}`);
+      // display precision 0.0005; for brotli, + 1 % relative: the build (Python brotli) and this checker
+      // (Node's bundled brotli) are different library versions and differ by a few bytes on small pages
+      if (!near(ra[j], want, 0.0005 + (m === 'br' ? 0.01 * want : 0))) problems.push(`${rel(f)}: table step ${k + 1} ${m} ratio ${ra[j]}, real ${want.toFixed(4)}`);
     });
   }
 }
