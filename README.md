@@ -11,13 +11,15 @@ Un site en français, anglais et arabe où **chaque changement de page pèse au 
 |---|---|
 | Pages générées (3 langues × 5 pages × 5 étapes + accueil) | 76 |
 | Liens internes vérifiés (tous) | 532 — **0 problème** |
-| Première page (français, complète) | 77,0 ko, **non gonflée** (WebP 1600 px q80, police WOFF2 18 ko) |
-| Seuil minimum choisi | 10 ko — étape 5 : 4,7 à 6,1 ko |
-| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,619 / 0,580 / 0,573 (limite 0,667) |
-| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
-| Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
+| Première page (français, complète) | 50,6 ko, **non gonflée** (AVIF 1600 px q56, repli WEBP 1600 px q80, police WOFF2 13,2 ko) |
+| Seuil minimum choisi | 10 ko — étape 5 : 4,8 à 6,3 ko |
+| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,647 / 0,581 / 0,569 (limite 0,667) |
+| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,625 (décodé) / 0,525 (transféré) |
+| Pages ouvertes directement, poids mesuré = poids affiché (à 0,05 ko) | 76 / 76 |
+| Navigateur sans AVIF (repli WebP) | pire rapport brut 0,654 ; poids affiché = poids reçu sur 15 pages |
+| JavaScript désactivé (avec et sans AVIF) | 30 pages, écart maximal 0,049 ko |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
-| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 696 ms à l'étape 1 → 2,7 ko en 181 ms à l'étape 5 |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 47,0 ko en 569 ms à l'étape 1 → 2,7 ko en 176 ms à l'étape 5 |
 | Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
 | Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 

@@ -2,20 +2,37 @@
  "pages": 76,
  "links_checked": 532,
  "article_groups_compared": 15,
- "heaviest_raw": 79191,
- "lightest_raw": 4762,
+ "heaviest_raw": 52183,
+ "lightest_raw": 4912,
  "worst_ratio_above_threshold": {
   "raw": {
-   "ratio": 0.6193,
-   "link": "ar/0/parcours.html -> ar/1/mesure.html"
+   "ratio": 0.6469,
+   "link": "ar/0/apropos.html -> ar/1/mesure.html"
   },
   "gz": {
-   "ratio": 0.58,
+   "ratio": 0.5806,
    "link": "ar/0/parcours.html -> ar/1/mesure.html"
   },
   "br": {
-   "ratio": 0.5732,
+   "ratio": 0.5688,
    "link": "ar/0/parcours.html -> ar/1/mesure.html"
+  }
+ },
+ "fallback_world": {
+  "heaviest_raw": 74861,
+  "worst_ratio_above_threshold": {
+   "raw": {
+    "ratio": 0.6536,
+    "link": "ar/0/apropos.html -> ar/1/mesure.html"
+   },
+   "gz": {
+    "ratio": 0.6146,
+    "link": "ar/0/parcours.html -> ar/1/mesure.html"
+   },
+   "br": {
+    "ratio": 0.6081,
+    "link": "ar/0/parcours.html -> ar/1/mesure.html"
+   }
   }
  },
  "problems": []
