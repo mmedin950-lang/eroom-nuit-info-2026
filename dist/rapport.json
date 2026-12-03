@@ -1,0 +1,209 @@
+{
+ "rule": "weight(next) <= 2/3 * weight(previous) or weight(next) <= threshold; checked as max(step k+1) vs min(step k)",
+ "threshold_bytes": 10240,
+ "safety_target": 0.62,
+ "steps": [
+  {
+   "step": 1,
+   "name": "complète",
+   "image": {
+    "file": "wafer-1.webp",
+    "bytes": 52566,
+    "width": 1600,
+    "quality": 80
+   },
+   "raw": {
+    "min": 60711,
+    "max": 79191
+   },
+   "gz": {
+    "min": 56175,
+    "max": 74603
+   },
+   "br": {
+    "min": 55427,
+    "max": 73962
+   },
+   "pages": {
+    "fr/index": 78899,
+    "fr/methode": 79077,
+    "fr/mesure": 79191,
+    "fr/parcours": 78498,
+    "fr/apropos": 78694,
+    "en/index": 78635,
+    "en/methode": 78757,
+    "en/mesure": 78912,
+    "en/parcours": 78330,
+    "en/apropos": 78443,
+    "ar/index": 60964,
+    "ar/methode": 61133,
+    "ar/mesure": 61382,
+    "ar/parcours": 60711,
+    "ar/apropos": 60840
+   }
+  },
+  {
+   "step": 2,
+   "name": "sans police",
+   "image": {
+    "file": "wafer-2.webp",
+    "bytes": 28682,
+    "width": 1400,
+    "quality": 60
+   },
+   "raw": {
+    "min": 36138,
+    "max": 37597,
+    "worst_ratio": 0.6193
+   },
+   "gz": {
+    "min": 32060,
+    "max": 32580,
+    "worst_ratio": 0.58
+   },
+   "br": {
+    "min": 31351,
+    "max": 31809,
+    "worst_ratio": 0.5739
+   },
+   "pages": {
+    "fr/index": 36709,
+    "fr/methode": 36887,
+    "fr/mesure": 37001,
+    "fr/parcours": 36308,
+    "fr/apropos": 36504,
+    "en/index": 36443,
+    "en/methode": 36565,
+    "en/mesure": 36720,
+    "en/parcours": 36138,
+    "en/apropos": 36251,
+    "ar/index": 37179,
+    "ar/methode": 37348,
+    "ar/mesure": 37597,
+    "ar/parcours": 36926,
+    "ar/apropos": 37055
+   }
+  },
+  {
+   "step": 3,
+   "name": "image allégée",
+   "image": {
+    "file": "wafer-3.webp",
+    "bytes": 13436,
+    "width": 860,
+    "quality": 55
+   },
+   "raw": {
+    "min": 20897,
+    "max": 22349,
+    "worst_ratio": 0.6184
+   },
+   "gz": {
+    "min": 16816,
+    "max": 17327,
+    "worst_ratio": 0.5405
+   },
+   "br": {
+    "min": 16109,
+    "max": 16571,
+    "worst_ratio": 0.5286
+   },
+   "pages": {
+    "fr/index": 21470,
+    "fr/methode": 21648,
+    "fr/mesure": 21762,
+    "fr/parcours": 21069,
+    "fr/apropos": 21265,
+    "en/index": 21202,
+    "en/methode": 21324,
+    "en/mesure": 21479,
+    "en/parcours": 20897,
+    "en/apropos": 21010,
+    "ar/index": 21931,
+    "ar/methode": 22100,
+    "ar/mesure": 22349,
+    "ar/parcours": 21678,
+    "ar/apropos": 21807
+   }
+  },
+  {
+   "step": 4,
+   "name": "tramage",
+   "image": {
+    "file": "wafer-4.png",
+    "bytes": 6049,
+    "width": 320,
+    "quality": null
+   },
+   "raw": {
+    "min": 11226,
+    "max": 12687,
+    "worst_ratio": 0.6071
+   },
+   "gz": {
+    "min": 8582,
+    "max": 9116,
+    "worst_ratio": 0.5421
+   },
+   "br": {
+    "min": 7991,
+    "max": 8450,
+    "worst_ratio": 0.5246
+   },
+   "pages": {
+    "fr/index": 11796,
+    "fr/methode": 11974,
+    "fr/mesure": 12088,
+    "fr/parcours": 11395,
+    "fr/apropos": 11591,
+    "en/index": 11531,
+    "en/methode": 11653,
+    "en/mesure": 11808,
+    "en/parcours": 11226,
+    "en/apropos": 11339,
+    "ar/index": 12269,
+    "ar/methode": 12438,
+    "ar/mesure": 12687,
+    "ar/parcours": 12016,
+    "ar/apropos": 12145
+   }
+  },
+  {
+   "step": 5,
+   "name": "l'essentiel",
+   "image": null,
+   "raw": {
+    "min": 4762,
+    "max": 6232,
+    "worst_ratio": 0.5551
+   },
+   "gz": {
+    "min": 2318,
+    "max": 2860,
+    "worst_ratio": 0.3333
+   },
+   "br": {
+    "min": 1780,
+    "max": 2258,
+    "worst_ratio": 0.2826
+   },
+   "pages": {
+    "fr/index": 5336,
+    "fr/methode": 5514,
+    "fr/mesure": 5628,
+    "fr/parcours": 4935,
+    "fr/apropos": 5131,
+    "en/index": 5067,
+    "en/methode": 5189,
+    "en/mesure": 5344,
+    "en/parcours": 4762,
+    "en/apropos": 4875,
+    "ar/index": 5814,
+    "ar/methode": 5983,
+    "ar/mesure": 6232,
+    "ar/parcours": 5561,
+    "ar/apropos": 5690
+   }
+  }
+ ]
+}
