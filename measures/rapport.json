@@ -19,46 +19,46 @@
     }
    },
    "raw": {
-    "min": 38402,
-    "max": 52183
+    "min": 38417,
+    "max": 52198
    },
    "gz": {
-    "min": 33640,
-    "max": 47377
+    "min": 33651,
+    "max": 47393
    },
    "br": {
-    "min": 32872,
-    "max": 46739
+    "min": 32864,
+    "max": 46761
    },
    "pages": {
-    "fr/index": 51785,
-    "fr/methode": 51936,
-    "fr/mesure": 52183,
-    "fr/parcours": 51556,
-    "fr/apropos": 51551,
-    "en/index": 51537,
-    "en/methode": 51625,
-    "en/mesure": 51913,
-    "en/parcours": 51412,
-    "en/apropos": 51309,
-    "ar/index": 38560,
-    "ar/methode": 38697,
-    "ar/mesure": 39113,
-    "ar/parcours": 38551,
-    "ar/apropos": 38402
+    "fr/index": 51800,
+    "fr/methode": 52062,
+    "fr/mesure": 52198,
+    "fr/parcours": 51571,
+    "fr/apropos": 51566,
+    "en/index": 51552,
+    "en/methode": 51759,
+    "en/mesure": 51928,
+    "en/parcours": 51427,
+    "en/apropos": 51324,
+    "ar/index": 38575,
+    "ar/methode": 38870,
+    "ar/mesure": 39128,
+    "ar/parcours": 38566,
+    "ar/apropos": 38417
    },
    "fallback_world": {
     "raw": {
-     "min": 61080,
-     "max": 74861
+     "min": 61095,
+     "max": 74876
     },
     "gz": {
-     "min": 56318,
-     "max": 70054
+     "min": 56329,
+     "max": 70071
     },
     "br": {
-     "min": 55550,
-     "max": 69417
+     "min": 55542,
+     "max": 69439
     }
    }
   },
@@ -78,52 +78,52 @@
     }
    },
    "raw": {
-    "min": 23279,
-    "max": 24842,
-    "worst_ratio": 0.6469
+    "min": 23294,
+    "max": 24857,
+    "worst_ratio": 0.647
    },
    "gz": {
-    "min": 19005,
-    "max": 19532,
-    "worst_ratio": 0.5806
+    "min": 19016,
+    "max": 19544,
+    "worst_ratio": 0.5808
    },
    "br": {
-    "min": 18273,
-    "max": 18737,
-    "worst_ratio": 0.57
+    "min": 18291,
+    "max": 18761,
+    "worst_ratio": 0.5709
    },
    "pages": {
-    "fr/index": 23757,
-    "fr/methode": 23908,
-    "fr/mesure": 24155,
-    "fr/parcours": 23528,
-    "fr/apropos": 23523,
-    "en/index": 23507,
-    "en/methode": 23595,
-    "en/mesure": 23883,
-    "en/parcours": 23382,
-    "en/apropos": 23279,
-    "ar/index": 24289,
-    "ar/methode": 24426,
-    "ar/mesure": 24842,
-    "ar/parcours": 24280,
-    "ar/apropos": 24131
+    "fr/index": 23772,
+    "fr/methode": 24034,
+    "fr/mesure": 24170,
+    "fr/parcours": 23543,
+    "fr/apropos": 23538,
+    "en/index": 23522,
+    "en/methode": 23729,
+    "en/mesure": 23898,
+    "en/parcours": 23397,
+    "en/apropos": 23294,
+    "ar/index": 24304,
+    "ar/methode": 24599,
+    "ar/mesure": 24857,
+    "ar/parcours": 24295,
+    "ar/apropos": 24146
    },
    "fallback_world": {
     "raw": {
-     "min": 38361,
-     "max": 39924,
-     "worst_ratio": 0.6536
+     "min": 38376,
+     "max": 39939,
+     "worst_ratio": 0.6537
     },
     "gz": {
-     "min": 34087,
-     "max": 34614,
-     "worst_ratio": 0.6146
+     "min": 34098,
+     "max": 34627,
+     "worst_ratio": 0.6147
     },
     "br": {
-     "min": 33355,
-     "max": 33818,
-     "worst_ratio": 0.6088
+     "min": 33373,
+     "max": 33843,
+     "worst_ratio": 0.6093
     }
    }
   },
@@ -143,52 +143,52 @@
     }
    },
    "raw": {
-    "min": 13613,
-    "max": 15169,
-    "worst_ratio": 0.6516
+    "min": 13628,
+    "max": 15184,
+    "worst_ratio": 0.6518
    },
    "gz": {
-    "min": 9335,
-    "max": 9850,
-    "worst_ratio": 0.5183
+    "min": 9347,
+    "max": 9864,
+    "worst_ratio": 0.5187
    },
    "br": {
-    "min": 8602,
-    "max": 9073,
-    "worst_ratio": 0.4965
+    "min": 8615,
+    "max": 9102,
+    "worst_ratio": 0.4976
    },
    "pages": {
-    "fr/index": 14093,
-    "fr/methode": 14244,
-    "fr/mesure": 14491,
-    "fr/parcours": 13864,
-    "fr/apropos": 13859,
-    "en/index": 13841,
-    "en/methode": 13929,
-    "en/mesure": 14217,
-    "en/parcours": 13716,
-    "en/apropos": 13613,
-    "ar/index": 14616,
-    "ar/methode": 14753,
-    "ar/mesure": 15169,
-    "ar/parcours": 14607,
-    "ar/apropos": 14458
+    "fr/index": 14108,
+    "fr/methode": 14370,
+    "fr/mesure": 14506,
+    "fr/parcours": 13879,
+    "fr/apropos": 13874,
+    "en/index": 13856,
+    "en/methode": 14063,
+    "en/mesure": 14232,
+    "en/parcours": 13731,
+    "en/apropos": 13628,
+    "ar/index": 14631,
+    "ar/methode": 14926,
+    "ar/mesure": 15184,
+    "ar/parcours": 14622,
+    "ar/apropos": 14473
    },
    "fallback_world": {
     "raw": {
-     "min": 23439,
-     "max": 24995,
-     "worst_ratio": 0.6516
+     "min": 23454,
+     "max": 25010,
+     "worst_ratio": 0.6517
     },
     "gz": {
-     "min": 19161,
-     "max": 19676,
-     "worst_ratio": 0.5772
+     "min": 19173,
+     "max": 19690,
+     "worst_ratio": 0.5775
     },
     "br": {
-     "min": 18428,
-     "max": 18898,
-     "worst_ratio": 0.5666
+     "min": 18441,
+     "max": 18928,
+     "worst_ratio": 0.5672
     }
    }
   },
@@ -197,57 +197,57 @@
    "name": "tramage",
    "image": {
     "file": "wafer-4.png",
-    "bytes": 3297,
-    "width": 240,
+    "bytes": 3235,
+    "width": 448,
     "quality": null
    },
    "raw": {
-    "min": 8624,
-    "max": 10155,
-    "worst_ratio": 0.746
+    "min": 8577,
+    "max": 10108,
+    "worst_ratio": 0.7417
    },
    "gz": {
-    "min": 5891,
-    "max": 6421,
-    "worst_ratio": 0.6878
+    "min": 5842,
+    "max": 6372,
+    "worst_ratio": 0.6817
    },
    "br": {
-    "min": 5282,
-    "max": 5750,
-    "worst_ratio": 0.6684
+    "min": 5241,
+    "max": 5705,
+    "worst_ratio": 0.6622
    },
    "pages": {
-    "fr/index": 9110,
-    "fr/methode": 9261,
-    "fr/mesure": 9508,
-    "fr/parcours": 8881,
-    "fr/apropos": 8876,
-    "en/index": 8852,
-    "en/methode": 8940,
-    "en/mesure": 9228,
-    "en/parcours": 8727,
-    "en/apropos": 8624,
-    "ar/index": 9602,
-    "ar/methode": 9739,
-    "ar/mesure": 10155,
-    "ar/parcours": 9593,
-    "ar/apropos": 9444
+    "fr/index": 9063,
+    "fr/methode": 9325,
+    "fr/mesure": 9461,
+    "fr/parcours": 8834,
+    "fr/apropos": 8829,
+    "en/index": 8805,
+    "en/methode": 9012,
+    "en/mesure": 9181,
+    "en/parcours": 8680,
+    "en/apropos": 8577,
+    "ar/index": 9555,
+    "ar/methode": 9850,
+    "ar/mesure": 10108,
+    "ar/parcours": 9546,
+    "ar/apropos": 9397
    },
    "fallback_world": {
     "raw": {
-     "min": 8624,
-     "max": 10155,
-     "worst_ratio": 0.4333
+     "min": 8577,
+     "max": 10108,
+     "worst_ratio": 0.431
     },
     "gz": {
-     "min": 5891,
-     "max": 6421,
-     "worst_ratio": 0.3351
+     "min": 5842,
+     "max": 6373,
+     "worst_ratio": 0.3324
     },
     "br": {
-     "min": 5282,
-     "max": 5750,
-     "worst_ratio": 0.312
+     "min": 5241,
+     "max": 5736,
+     "worst_ratio": 0.311
     }
    }
   },
@@ -256,52 +256,52 @@
    "name": "l'essentiel",
    "image": null,
    "raw": {
-    "min": 4912,
-    "max": 6452,
-    "worst_ratio": 0.7481
+    "min": 4948,
+    "max": 6473,
+    "worst_ratio": 0.7547
    },
    "gz": {
-    "min": 2382,
-    "max": 2917,
-    "worst_ratio": 0.4952
+    "min": 2399,
+    "max": 2936,
+    "worst_ratio": 0.5026
    },
    "br": {
-    "min": 1829,
-    "max": 2301,
-    "worst_ratio": 0.4356
+    "min": 1843,
+    "max": 2320,
+    "worst_ratio": 0.4427
    },
    "pages": {
-    "fr/index": 5402,
-    "fr/methode": 5553,
-    "fr/mesure": 5800,
-    "fr/parcours": 5173,
-    "fr/apropos": 5168,
-    "en/index": 5140,
-    "en/methode": 5228,
-    "en/mesure": 5516,
-    "en/parcours": 5015,
-    "en/apropos": 4912,
-    "ar/index": 5899,
-    "ar/methode": 6036,
-    "ar/mesure": 6452,
-    "ar/parcours": 5890,
-    "ar/apropos": 5741
+    "fr/index": 5435,
+    "fr/methode": 5697,
+    "fr/mesure": 5833,
+    "fr/parcours": 5206,
+    "fr/apropos": 5201,
+    "en/index": 5176,
+    "en/methode": 5383,
+    "en/mesure": 5552,
+    "en/parcours": 5051,
+    "en/apropos": 4948,
+    "ar/index": 5920,
+    "ar/methode": 6215,
+    "ar/mesure": 6473,
+    "ar/parcours": 5911,
+    "ar/apropos": 5762
    },
    "fallback_world": {
     "raw": {
-     "min": 4912,
-     "max": 6452,
-     "worst_ratio": 0.7481
+     "min": 4948,
+     "max": 6473,
+     "worst_ratio": 0.7547
     },
     "gz": {
-     "min": 2382,
-     "max": 2917,
-     "worst_ratio": 0.4952
+     "min": 2399,
+     "max": 2937,
+     "worst_ratio": 0.5027
     },
     "br": {
-     "min": 1829,
-     "max": 2301,
-     "worst_ratio": 0.4356
+     "min": 1843,
+     "max": 2315,
+     "worst_ratio": 0.4417
     }
    }
   }
