@@ -2,7 +2,7 @@
 
 ## Prérequis
 
-- Python 3.13 (version testée) : `pip install -r requirements.txt` pour la construction (versions exactes : Pillow avec AVIF, numpy, brotli, pyoxipng), plus `pip install playwright` pour les tests navigateur. Le build s'arrête avec un message clair si une dépendance ou le support AVIF manque.
+- Python 3.13 (version testée) : `pip install -r requirements.txt` pour la construction (versions exactes : Pillow avec AVIF, numpy, brotli, zlib-ng, pyoxipng), plus `pip install playwright` pour les tests navigateur. Le build s'arrête avec un message clair si une dépendance ou le support AVIF manque.
 - Node.js 18+ : `npm install` (installe seulement `axe-core`, utilisé pour l'audit d'accessibilité ; le site lui-même n'a aucune dépendance)
 - Un Chrome installé (`/usr/bin/google-chrome` par défaut, ou la variable `CHROME=chemin`). Sans Chrome : `python3 -m playwright install chromium`.
 

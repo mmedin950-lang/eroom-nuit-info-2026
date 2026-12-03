@@ -44,7 +44,7 @@ Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adres
 
 ```
 build.py                 générateur (Python 3.13 ; dépendances exactes : requirements.txt)
-requirements.txt         Pillow (AVIF), numpy, brotli, pyoxipng, versions figées
+requirements.txt         Pillow (AVIF), numpy, brotli, zlib-ng, pyoxipng, versions figées
 verify.mjs               vérificateur indépendant (Node 18+, aucune dépendance)
 serve.mjs                petit serveur statique avec gzip, pour les tests
 src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)

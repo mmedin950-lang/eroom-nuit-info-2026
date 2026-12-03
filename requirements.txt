@@ -3,4 +3,5 @@
 pillow==13.0.0         # AVIF read/write included in wheels since Pillow 11.3
 numpy==2.5.3           # display-quality (SSIM) search for the AVIF images
 brotli==1.2.1          # brotli weights in the report
+zlib-ng==1.1.0         # gzip weights in the report (pinned: stdlib zlib differs between Python builds)
 pyoxipng==9.1.1        # lossless PNG optimisation (dithered step)

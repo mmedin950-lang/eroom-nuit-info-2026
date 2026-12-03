@@ -25,6 +25,7 @@ from PIL import Image
 from PIL import features
 try:
     import numpy, oxipng   # display-quality search, lossless PNG optimisation
+    from zlib_ng import gzip_ng   # pinned gzip: the same sizes on every machine (stdlib zlib varies by Python build)
 except ImportError as e:
     raise SystemExit(f"missing dependency ({e.name}): pip install -r requirements.txt")
 if not features.check("avif"):
@@ -440,7 +441,7 @@ def main():
             for world in ("modern", "fallback"):
                 raw[(p_id(p), k, world)] = len(page_bytes(p, k, {})) + sum(map(len, deps(k, p["lang"]))) + img_len(k, world)
 
-    comp = {"raw": len, "gz": lambda b: len(gzip.compress(b, 6, mtime=0)),
+    comp = {"raw": len, "gz": lambda b: len(gzip_ng.compress(b, 6, mtime=0)),
             "br": lambda b: len(brotli.compress(b, quality=11))}
 
     def weights(n, world="modern"):
