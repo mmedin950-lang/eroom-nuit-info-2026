@@ -2,34 +2,27 @@
 
 ## Prérequis
 
-- Python 3.10+ avec `pillow` et `brotli` : `pip install pillow brotli`
-- Node.js 18+ (aucun paquet npm nécessaire pour le site)
-- Pour la mesure dans un navigateur : `pip install playwright` et un Chrome installé (`/usr/bin/google-chrome` par défaut dans `tools/measure.py`), et `npm i axe-core` dans un dossier de votre choix pour l'audit d'accessibilité.
+- Python 3.10+ : `pip install pillow brotli playwright`
+- Node.js 18+ : `npm install` (installe seulement `axe-core`, utilisé pour l'audit d'accessibilité ; le site lui-même n'a aucune dépendance)
+- Un Chrome installé (`/usr/bin/google-chrome` par défaut, ou la variable `CHROME=chemin`). Sans Chrome : `python3 -m playwright install chromium`.
 
-## Construire et vérifier
+## Commandes
 
-```
-python3 build.py dist        # génère dist/, échoue si la règle n'est pas tenue
-node verify.mjs dist         # vérification indépendante, code de sortie 1 en cas de problème
-```
+| Commande | Effet |
+|---|---|
+| `npm run build` | génère `dist/` ; échoue si la règle n'est pas tenue |
+| `npm run verify` | vérification indépendante de `dist/` ; code de sortie 1 en cas de problème |
+| `npm run check` | intégrité du projet (`tools/check-project.mjs`) + build + verify |
+| `npm run serve` | sert `dist/` sur http://localhost:8080/ avec gzip |
+| `npm run test:browser` | passage de mesure complet dans Chrome ; lance et arrête lui-même un serveur local ; écrit `measures/run.json` |
+| `npm run report` | régénère `PERFORMANCE.md` et le bloc de résultats du README à partir de `measures/` |
+| `npm test` | tout enchaîner : check, test:browser, report |
 
-## Servir et naviguer
+`npm run test:browser` dure environ 3 minutes. Pour mesurer un site déjà publié : `python3 tools/measure.py https://adresse-du-site/`.
 
-```
-node serve.mjs dist 8080
-```
+## Naviguer à la main
 
-Ouvrez http://localhost:8080/ puis les outils de développement, onglet Réseau, « Désactiver le cache ». Chaque clic doit faire baisser le total d'au moins un tiers, jusqu'au seuil de 10 ko.
-
-## Refaire le passage de mesure documenté
-
-```
-node serve.mjs dist 8080 &
-python3 tools/measure.py http://localhost:8080/ chemin/vers/node_modules/axe-core/axe.min.js
-python3 tools/report.py      # régénère PERFORMANCE.md et le bloc de résultats du README
-```
-
-`measures/run.json` contient toutes les mesures brutes. Le passage dure environ 3 minutes.
+`npm run serve`, puis ouvrez http://localhost:8080/ et les outils de développement, onglet Réseau, « Désactiver le cache ». Chaque clic doit faire baisser le total d'au moins un tiers, jusqu'au seuil de 10 ko.
 
 ## Remplacer le contenu
 

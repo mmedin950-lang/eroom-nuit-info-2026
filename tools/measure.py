@@ -13,22 +13,41 @@ Scenarios
   G  layout    : horizontal overflow on 3 phone profiles, every page
   H  a11y      : axe-core (WCAG 2.1 A/AA rules) on a sample of pages, every language and step
 
-Usage: python3 tools/measure.py http://localhost:8080/ [path/to/axe.min.js]
+Usage:
+  python3 tools/measure.py                       # serves dist/ itself on a free port, then measures
+  python3 tools/measure.py https://example.org/  # measures an already deployed site
+Options (environment): AXE=path/to/axe.min.js (default node_modules/axe-core/axe.min.js),
+                       CHROME=path/to/chrome (default /usr/bin/google-chrome, else Playwright's Chromium)
 """
-import json, random, re, subprocess, sys, time
+import json, os, random, re, socket, subprocess, sys, time, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE = sys.argv[1].rstrip("/") + "/"
-AXE = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 ROOT = Path(__file__).resolve().parent.parent
+SERVER = None
+if len(sys.argv) > 1:
+    BASE = sys.argv[1].rstrip("/") + "/"
+else:  # serve dist/ ourselves, like a static host (gzip), on a free port
+    if not (ROOT / "dist" / "index.html").exists():
+        sys.exit("dist/ is missing: run `python3 build.py dist` first")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
+    SERVER = subprocess.Popen(["node", str(ROOT / "serve.mjs"), str(ROOT / "dist"), str(port)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    BASE = f"http://localhost:{port}/"
+    for _ in range(50):
+        try: urllib.request.urlopen(BASE, timeout=1); break
+        except Exception: time.sleep(0.1)
+    else: SERVER.kill(); sys.exit("local server did not start")
+AXE = Path(os.environ.get("AXE", ROOT / "node_modules" / "axe-core" / "axe.min.js"))
 OUT = ROOT / "measures"; (OUT / "screens").mkdir(parents=True, exist_ok=True)
 LIMIT, THRESHOLD = 2 / 3, 10 * 1024
 WALKS, STEPS = 30, 8
 LANGS, SLUGS = ["fr", "en", "ar"], ["index", "methode", "mesure", "parcours", "apropos"]
 random.seed(20261203)
-CHROME = "/usr/bin/google-chrome"
+CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
+if not Path(CHROME).exists(): CHROME = None  # Playwright's own Chromium (`python3 -m playwright install chromium`)
 
 def rule_ok(prev, nxt): return nxt <= LIMIT * prev or nxt <= THRESHOLD
 
@@ -81,7 +100,7 @@ def main():
            "threshold_bytes": THRESHOLD, "problems": []}
     P = run["problems"]
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--disable-background-networking", "--disable-component-update"])
+        b = pw.chromium.launch(executable_path=CHROME or None, args=["--no-sandbox", "--disable-background-networking", "--disable-component-update"])
         run["browser"] = f"Chrome {b.version} (headless), Playwright"
 
         # ---------------- A: no cache, random walks
@@ -193,7 +212,9 @@ def main():
         run["G_layout"] = {"devices": ["Pixel 7", "iPhone 13", "iPhone SE"], "page_views": n, "horizontal_overflow": over}
 
         # ---------------- H: accessibility
-        if AXE and AXE.exists():
+        if not AXE.exists():
+            P.append(f"H skipped: {AXE} not found (run `npm install`)")
+        else:
             src = AXE.read_text()
             ctx = b.new_context(); page = ctx.new_page()
             res = []
@@ -221,4 +242,7 @@ def main():
     print(f"PROBLEMS: {len(P)}"); [print("  " + p) for p in P[:40]]
     sys.exit(1 if P else 0)
 
-main()
+try:
+    main()
+finally:
+    if SERVER: SERVER.terminate()

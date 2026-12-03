@@ -47,8 +47,10 @@ serve.mjs                petit serveur statique avec gzip, pour les tests
 src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)
 src/assets/              feuille de style, police (OFL), image source
 tools/make_wafer.py      génère l'image source (déterministe)
-tools/measure.py         passage de mesure documenté dans Chrome
+tools/measure.py         passage de mesure documenté dans Chrome (lance lui-même le serveur local)
 tools/report.py          génère PERFORMANCE.md et le bloc de résultats ci-dessus
+tools/check-project.mjs  vérifie que chaque commande et chaque document pointe vers un fichier existant
+package.json             commandes npm (build, verify, check, test:browser, report, test)
 measures/                résultats du passage de référence (JSON + captures mobiles)
 docs/                    guides d'exécution locale et de déploiement
 REQUIREMENTS.md          conditions officielles → implémentation → preuve
@@ -58,9 +60,11 @@ PERFORMANCE.md           rapport de performance unifié
 ## Démarrage rapide
 
 ```
-pip install pillow brotli
-python3 build.py dist && node verify.mjs dist
-node serve.mjs dist 8080      # puis http://localhost:8080/
+pip install pillow brotli playwright
+npm install                   # axe-core, pour l'audit d'accessibilité
+npm run check                 # intégrité du projet + construction + vérification
+npm run serve                 # puis http://localhost:8080/
+npm test                      # check + passage complet dans Chrome + régénération des rapports
 ```
 
 Détails : [docs/LOCAL.md](docs/LOCAL.md) · Déploiement : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).

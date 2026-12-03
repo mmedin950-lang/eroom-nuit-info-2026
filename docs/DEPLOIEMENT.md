@@ -17,8 +17,8 @@ GitHub Pages compresse le HTML et le CSS en gzip et envoie des ETag : le transfe
 ## Vérifier la version en ligne
 
 ```
-python3 tools/measure.py https://<compte>.github.io/<dépôt>/ chemin/vers/axe.min.js
-python3 tools/report.py
+python3 tools/measure.py https://<compte>.github.io/<dépôt>/
+npm run report
 ```
 
 Puis ouvrez l'adresse sur un téléphone et un ordinateur : le compteur doit afficher un poids qui baisse à chaque clic et un total de session qui augmente.
