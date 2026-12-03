@@ -344,9 +344,17 @@ def best_avif(budget):
     if not best: raise SystemExit(f"no AVIF fits in {budget} B")
     return best[0], best[1]
 
+# Ordered (Bayer 8x8) dithering: a regular pattern, like a printed halftone. It compresses
+# 2.5 to 3 times better than Floyd-Steinberg error diffusion, so the image can be much wider
+# for the same bytes (page 4 must stay under the 10 KB threshold).
+BAYER8 = [[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26], [12, 44, 4, 36, 14, 46, 6, 38],
+          [60, 28, 52, 20, 62, 30, 54, 22], [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
+          [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]]
+
 def enc_dither(width):
-    g = scaled(width).convert("L").point(lambda v: min(255, int(v * 1.6)))
-    pal = g.convert("1").convert("P")                      # Floyd-Steinberg
+    g = numpy.asarray(scaled(width).convert("L").point(lambda v: min(255, int(v * 1.6))), dtype=numpy.float32) / 255
+    t = (numpy.tile(numpy.array(BAYER8), (g.shape[0] // 8 + 1, g.shape[1] // 8 + 1))[:g.shape[0], :g.shape[1]] + 0.5) / 64
+    pal = Image.fromarray(((g > t) * 255).astype(numpy.uint8)).convert("1").convert("P")
     pal.putpalette([27, 31, 42, 246, 243, 236] + [0] * 762)
     b = io.BytesIO(); pal.save(b, "PNG", optimize=True, bits=1)
     data = b.getvalue()
