@@ -19,7 +19,7 @@ Usage:
 Options (environment): AXE=path/to/axe.min.js (default node_modules/axe-core/axe.min.js),
                        CHROME=path/to/chrome (default /usr/bin/google-chrome, else Playwright's Chromium)
 """
-import json, os, random, re, socket, subprocess, sys, time, urllib.request
+import hashlib, json, os, random, re, socket, subprocess, sys, time, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -98,8 +98,21 @@ def step_of(url):
 
 def short(url): return "/" + url.replace(BASE, "")
 
+def provenance():
+    """What exactly is tested: source commit, whether the work tree had uncommitted changes,
+    and a hash of every file of the tested site (verify.json excluded: it is a test output)."""
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
+    h = hashlib.sha256()
+    for f in sorted(DIST.rglob("*")):
+        if f.is_file() and f.name != "verify.json":
+            h.update(str(f.relative_to(DIST)).encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return {"commit": git("rev-parse", "HEAD"), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+            "work_tree_clean": git("status", "--porcelain", "--untracked-files=no") == "",
+            "dist": str(DIST), "dist_sha256": h.hexdigest()} if not len(sys.argv) > 1 else {"url": BASE}
+
 def main():
     run = {"started": datetime.now(timezone.utc).isoformat(timespec="seconds"), "base": BASE,
+           "provenance": provenance(),
            "commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(),
            "threshold_bytes": THRESHOLD, "problems": []}
     P = run["problems"]
@@ -263,6 +276,32 @@ def main():
                   or x["live_kb"] is None or abs(x["body"] / 1024 - x["live_kb"]) > 0.051]
             run["I_fallback"] = {"how": "HTML served without <source> elements, as a browser without AVIF support would use it",
                                  "path": fb, "check": "shown page weight must equal the bytes really received (DevTools), to 0.1 KB"}
+        # ---------------- J: JavaScript disabled (with AVIF, and without AVIF)
+        if any("<picture>" in f.read_text("utf-8") for f in DIST.glob("*/0/*.html")):
+            def num(t): return float(t.replace(",", ".").strip()) if t and re.search(r"[0-9]", t) else None
+            def noscript_kb(page):   # without JavaScript, <noscript> content is real HTML
+                loc = page.locator("noscript b")
+                return num(loc.first.text_content()) if loc.count() else None
+            jres = []
+            for world in ("avif", "fallback"):
+                ctx = b.new_context(java_script_enabled=False); page = ctx.new_page(); net = Net(ctx, page, cache=False)
+                if world == "fallback":
+                    page.route(re.compile(r".*\.html$|.*/$"), lambda route: route.fulfill(response=route.fetch(),
+                               body=re.sub(r"<source [^>]*>", "", route.fetch().text())))
+                for l in LANGS:
+                    for k in range(N):
+                        u = f"{l}/{k}/{SLUGS[k % len(SLUGS)]}.html"
+                        net.reset(); page.goto(BASE + u); settle(page); t = net.totals()
+                        pic = page.locator("picture").count() > 0
+                        shown = num(page.locator(".m dd b").first.text_content()) if (world == "avif" or not pic) else noscript_kb(page)
+                        jres.append({"world": world, "url": "/" + u, "picture": pic, "body": t["body"], "shown_kb": shown})
+                ctx.close()
+            P += [f"J no-JS {x['world']} {x['url']}: shows {x['shown_kb']} KB, real {x['body'] / 1024:.3f} KB"
+                  for x in jres if x["shown_kb"] is None or abs(x["body"] / 1024 - x["shown_kb"]) > 0.051]
+            run["J_no_js"] = {"how": "JavaScript disabled; 'avif' = normal page, 'fallback' = <source> removed (browser without AVIF). "
+                                     "Shown weight: the printed page weight, or in fallback the WebP weight given in <noscript>",
+                              "pages": len(jres), "max_gap_kb": round(max(abs(x["body"] / 1024 - x["shown_kb"]) for x in jres if x["shown_kb"] is not None), 3),
+                              "detail": jres}
         b.close()
     run["finished"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (OUT / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False))

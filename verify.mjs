@@ -92,6 +92,14 @@ for (const file of files) {
     const kb = parseFloat(printed[1].replace(',', '.')), real = pages[file].w.raw / 1024;
     if (Math.abs(kb - real) > 0.05 + 1e-9) problems.push(`${rel(file)}: prints ${kb} KB, real weight ${real.toFixed(3)} KB`);
   }
+  // Without JavaScript a browser that cannot read AVIF loads the WebP: <noscript> must give that weight.
+  if (modern.size) {
+    const ns = html.match(/<noscript>[\s\S]*?<b>\s*([\d.,]+)\s*<\/b>[\s\S]*?<\/noscript>/);
+    const realf = pages[file].wf.raw / 1024;
+    if (!ns) problems.push(`${rel(file)}: <noscript> does not give the WebP weight`);
+    else if (Math.abs(parseFloat(ns[1].replace(',', '.')) - realf) > 0.05 + 1e-9)
+      problems.push(`${rel(file)}: <noscript> gives ${ns[1]} KB, real WebP weight ${realf.toFixed(3)} KB`);
+  }
 }
 
 // same article text at every step (numbers excluded: the report tables hold measured values)
