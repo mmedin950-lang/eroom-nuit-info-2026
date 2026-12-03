@@ -2,7 +2,7 @@
 
 Ce rapport est **généré** par `tools/report.py` à partir d'un seul passage documenté. Aucun chiffre n'est saisi à la main.
 
-- Passage : 2026-12-03T16:58:34+00:00 → 2026-12-03T17:01:05+00:00 (UTC), commit du site `e528ec4`
+- Passage : 2026-12-03T17:13:20+00:00 → 2026-12-03T17:15:47+00:00 (UTC), commit du site `d2b5920`
 - Navigateur : Chrome 158.0.8127.88 (headless), Playwright
 - Serveur : `serve.mjs` (fichiers statiques, gzip niveau 6, `Cache-Control: max-age=3600`), comme un hébergeur statique
 - Verdict : **tout est conforme**
@@ -19,7 +19,7 @@ Ce rapport est **généré** par `tools/report.py` à partir d'un seul passage d
 | Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
 | Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
-| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 702 ms à l'étape 1 → 2,7 ko en 175 ms à l'étape 5 |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 696 ms à l'étape 1 → 2,7 ko en 181 ms à l'étape 5 |
 | Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
 | Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 
@@ -93,11 +93,11 @@ Le cache réduit peu le transfert pendant un parcours, et c'est attendu : chaque
 
 | Étape | Page | Transféré (ko) | Chargement complet |
 |---|---|---|---|
-| 1 | `/` | 73,7 | 702 ms |
-| 2 | `/fr/1/methode.html` | 32,3 | 482 ms |
-| 3 | `/fr/2/mesure.html` | 17,4 | 416 ms |
-| 4 | `/fr/3/parcours.html` | 8,9 | 359 ms |
-| 5 | `/fr/4/apropos.html` | 2,7 | 175 ms |
+| 1 | `/` | 73,7 | 696 ms |
+| 2 | `/fr/1/methode.html` | 32,3 | 483 ms |
+| 3 | `/fr/2/mesure.html` | 17,4 | 405 ms |
+| 4 | `/fr/3/parcours.html` | 8,9 | 361 ms |
+| 5 | `/fr/4/apropos.html` | 2,7 | 181 ms |
 
 Captures : `measures/screens/mobile-step1.png` à `mobile-step5.png`.
 

@@ -17,7 +17,7 @@ Un site en français, anglais et arabe où **chaque changement de page pèse au 
 | Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
 | Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
-| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 702 ms à l'étape 1 → 2,7 ko en 175 ms à l'étape 5 |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 696 ms à l'étape 1 → 2,7 ko en 181 ms à l'étape 5 |
 | Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
 | Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 

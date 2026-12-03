@@ -1,12 +1,157 @@
 {
- "started": "2026-12-03T16:58:34+00:00",
- "base": "http://localhost:8080/",
- "commit": "e528ec4",
+ "started": "2026-12-03T17:13:20+00:00",
+ "base": "http://localhost:34817/",
+ "commit": "d2b5920",
  "threshold_bytes": 10240,
  "problems": [],
  "browser": "Chrome 158.0.8127.88 (headless), Playwright",
  "A_no_cache": {
-  "walks": [
+  "walks": 30,
+  "clicks_per_walk": 8,
+  "page_changes": 240,
+  "worst_ratio_above_threshold": {
+   "body": 0.6018,
+   "wire": 0.5446
+  },
+  "violations": 0,
+  "example_walk": [
+   {
+    "url": "/",
+    "step": 1,
+    "requests": 4,
+    "wire": 75420,
+    "body": 78821,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 77,
+    "live_text": "Mesuré par votre navigateur : 77,0 ko pour cette page, dont 73,9 ko transférés.",
+    "live_kb": 77,
+    "session_kb": 77,
+    "session_pages": 1
+   },
+   {
+    "url": "/fr/1/methode.html",
+    "step": 2,
+    "requests": 3,
+    "wire": 33091,
+    "body": 36887,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 36,
+    "live_text": "Mesuré par votre navigateur : 36,0 ko pour cette page, dont 32,5 ko transférés · -53 % par rapport à la page précédente.",
+    "live_kb": 36,
+    "session_kb": 113,
+    "session_pages": 2
+   },
+   {
+    "url": "/fr/2/index.html",
+    "step": 3,
+    "requests": 3,
+    "wire": 17823,
+    "body": 21470,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 21,
+    "live_text": "Mesuré par votre navigateur : 21,0 ko pour cette page, dont 17,6 ko transférés · -42 % par rapport à la page précédente.",
+    "live_kb": 21,
+    "session_kb": 134,
+    "session_pages": 3
+   },
+   {
+    "url": "/fr/3/methode.html",
+    "step": 4,
+    "requests": 2,
+    "wire": 9370,
+    "body": 11974,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 11.7,
+    "live_text": "Mesuré par votre navigateur : 11,7 ko pour cette page, dont 9,3 ko transférés · -44 % par rapport à la page précédente.",
+    "live_kb": 11.7,
+    "session_kb": 145.7,
+    "session_pages": 4
+   },
+   {
+    "url": "/fr/4/parcours.html",
+    "step": 5,
+    "requests": 1,
+    "wire": 2667,
+    "body": 4935,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 4.8,
+    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · -59 % par rapport à la page précédente.",
+    "live_kb": 4.8,
+    "session_kb": 150.5,
+    "session_pages": 5
+   },
+   {
+    "url": "/fr/4/parcours.html",
+    "step": 5,
+    "requests": 1,
+    "wire": 2667,
+    "body": 4935,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 4.8,
+    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · 0 % par rapport à la page précédente.",
+    "live_kb": 4.8,
+    "session_kb": 155.3,
+    "session_pages": 6
+   },
+   {
+    "url": "/fr/4/parcours.html",
+    "step": 5,
+    "requests": 1,
+    "wire": 2667,
+    "body": 4935,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 4.8,
+    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · 0 % par rapport à la page précédente.",
+    "live_kb": 4.8,
+    "session_kb": 160.1,
+    "session_pages": 7
+   },
+   {
+    "url": "/fr/4/index.html",
+    "step": 5,
+    "requests": 1,
+    "wire": 2881,
+    "body": 5336,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 5.2,
+    "live_text": "Mesuré par votre navigateur : 5,2 ko pour cette page, dont 2,9 ko transférés · 8 % par rapport à la page précédente.",
+    "live_kb": 5.2,
+    "session_kb": 165.3,
+    "session_pages": 8
+   },
+   {
+    "url": "/ar/4/index.html",
+    "step": 5,
+    "requests": 1,
+    "wire": 2999,
+    "body": 5814,
+    "from_cache": 0,
+    "errors": [],
+    "third_party": [],
+    "static_kb": 5.7,
+    "live_text": "قاسها متصفحك: 5,7 ك.ب لهذه الصفحة، منها 3,0 ك.ب منقولة · 9 % مقارنة بالصفحة السابقة.",
+    "live_kb": 5.7,
+    "session_kb": 171,
+    "session_pages": 9
+   }
+  ],
+  "all_walks": [
    [
     {
      "url": "/",
@@ -4117,150 +4262,6 @@
      "session_pages": 9
     }
    ]
-  ],
-  "clicks_per_walk": 8,
-  "page_changes": 240,
-  "worst_ratio_above_threshold": {
-   "body": 0.6018,
-   "wire": 0.5446
-  },
-  "violations": 0,
-  "example_walk": [
-   {
-    "url": "/",
-    "step": 1,
-    "requests": 4,
-    "wire": 75420,
-    "body": 78821,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 77,
-    "live_text": "Mesuré par votre navigateur : 77,0 ko pour cette page, dont 73,9 ko transférés.",
-    "live_kb": 77,
-    "session_kb": 77,
-    "session_pages": 1
-   },
-   {
-    "url": "/fr/1/methode.html",
-    "step": 2,
-    "requests": 3,
-    "wire": 33091,
-    "body": 36887,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 36,
-    "live_text": "Mesuré par votre navigateur : 36,0 ko pour cette page, dont 32,5 ko transférés · -53 % par rapport à la page précédente.",
-    "live_kb": 36,
-    "session_kb": 113,
-    "session_pages": 2
-   },
-   {
-    "url": "/fr/2/index.html",
-    "step": 3,
-    "requests": 3,
-    "wire": 17823,
-    "body": 21470,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 21,
-    "live_text": "Mesuré par votre navigateur : 21,0 ko pour cette page, dont 17,6 ko transférés · -42 % par rapport à la page précédente.",
-    "live_kb": 21,
-    "session_kb": 134,
-    "session_pages": 3
-   },
-   {
-    "url": "/fr/3/methode.html",
-    "step": 4,
-    "requests": 2,
-    "wire": 9370,
-    "body": 11974,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 11.7,
-    "live_text": "Mesuré par votre navigateur : 11,7 ko pour cette page, dont 9,3 ko transférés · -44 % par rapport à la page précédente.",
-    "live_kb": 11.7,
-    "session_kb": 145.7,
-    "session_pages": 4
-   },
-   {
-    "url": "/fr/4/parcours.html",
-    "step": 5,
-    "requests": 1,
-    "wire": 2667,
-    "body": 4935,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 4.8,
-    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · -59 % par rapport à la page précédente.",
-    "live_kb": 4.8,
-    "session_kb": 150.5,
-    "session_pages": 5
-   },
-   {
-    "url": "/fr/4/parcours.html",
-    "step": 5,
-    "requests": 1,
-    "wire": 2667,
-    "body": 4935,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 4.8,
-    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · 0 % par rapport à la page précédente.",
-    "live_kb": 4.8,
-    "session_kb": 155.3,
-    "session_pages": 6
-   },
-   {
-    "url": "/fr/4/parcours.html",
-    "step": 5,
-    "requests": 1,
-    "wire": 2667,
-    "body": 4935,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 4.8,
-    "live_text": "Mesuré par votre navigateur : 4,8 ko pour cette page, dont 2,7 ko transférés · 0 % par rapport à la page précédente.",
-    "live_kb": 4.8,
-    "session_kb": 160.1,
-    "session_pages": 7
-   },
-   {
-    "url": "/fr/4/index.html",
-    "step": 5,
-    "requests": 1,
-    "wire": 2881,
-    "body": 5336,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 5.2,
-    "live_text": "Mesuré par votre navigateur : 5,2 ko pour cette page, dont 2,9 ko transférés · 8 % par rapport à la page précédente.",
-    "live_kb": 5.2,
-    "session_kb": 165.3,
-    "session_pages": 8
-   },
-   {
-    "url": "/ar/4/index.html",
-    "step": 5,
-    "requests": 1,
-    "wire": 2999,
-    "body": 5814,
-    "from_cache": 0,
-    "errors": [],
-    "third_party": [],
-    "static_kb": 5.7,
-    "live_text": "قاسها متصفحك: 5,7 ك.ب لهذه الصفحة، منها 3,0 ك.ب منقولة · 9 % مقارنة بالصفحة السابقة.",
-    "live_kb": 5.7,
-    "session_kb": 171,
-    "session_pages": 9
-   }
   ]
  },
  "B_cache": {
@@ -5068,7 +5069,7 @@
     "step": 1,
     "wire": 75420,
     "body": 78821,
-    "load_ms": 702,
+    "load_ms": 696,
     "overflow": false
    },
    {
@@ -5076,7 +5077,7 @@
     "step": 2,
     "wire": 33091,
     "body": 36887,
-    "load_ms": 482,
+    "load_ms": 483,
     "overflow": false
    },
    {
@@ -5084,7 +5085,7 @@
     "step": 3,
     "wire": 17862,
     "body": 21762,
-    "load_ms": 416,
+    "load_ms": 405,
     "overflow": false
    },
    {
@@ -5092,7 +5093,7 @@
     "step": 4,
     "wire": 9128,
     "body": 11395,
-    "load_ms": 359,
+    "load_ms": 361,
     "overflow": false
    },
    {
@@ -5100,7 +5101,7 @@
     "step": 5,
     "wire": 2804,
     "body": 5131,
-    "load_ms": 175,
+    "load_ms": 181,
     "overflow": false
    }
   ]
@@ -5242,5 +5243,5 @@
    }
   ]
  },
- "finished": "2026-12-03T17:01:05+00:00"
+ "finished": "2026-12-03T17:15:47+00:00"
 }
