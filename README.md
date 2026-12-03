@@ -30,23 +30,26 @@ Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adres
 
 | Étape | Ce qui change |
 |---|---|
-| 1 · complète | police Fraunces (FR/EN), image WebP 1600 px q80, feuille de style |
-| 2 · sans police | polices du système, image réencodée |
-| 3 · image allégée | image plus petite |
+| 1 · complète | police Fraunces (FR/EN, sous-ensemble latin + français), image AVIF 1600 px (repli WebP 1600 px q80 pour les navigateurs sans AVIF), feuille de style |
+| 2 · sans police | polices du système, image réencodée (AVIF, ou WebP selon le navigateur) |
+| 3 · image allégée | image plus légère (AVIF, ou WebP selon le navigateur) |
 | 4 · tramage | image 1 bit en deux tons, styles intégrés à la page |
 | 5 · l'essentiel | HTML structuré sans image, sous 10 ko |
 
-À chaque étape, le générateur **dégrade le moins possible** : il cherche la meilleure image qui garde la page la plus lourde de l'étape sous 62 % de la page la plus légère de l'étape précédente. Il ne remplit jamais un budget. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
+À chaque étape, le générateur **dégrade le moins possible** : il cherche l'image AVIF de meilleure qualité d'affichage (SSIM) qui garde la page la plus lourde de l'étape sous 65,5 % de la page la plus légère de l'étape précédente, et fait de même pour le repli WebP. La règle est vérifiée dans les deux cas (navigateur avec ou sans AVIF). Il ne remplit jamais un budget. Le compteur affiche le poids de ce que le navigateur a réellement chargé. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
 
 ## Arborescence
 
 ```
-build.py                 générateur (Python 3 + Pillow + brotli)
+build.py                 générateur (Python 3.13 ; dépendances exactes : requirements.txt)
+requirements.txt         Pillow (AVIF), numpy, brotli, pyoxipng, versions figées
 verify.mjs               vérificateur indépendant (Node 18+, aucune dépendance)
 serve.mjs                petit serveur statique avec gzip, pour les tests
 src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)
-src/assets/              feuille de style, police (OFL), image source
+src/assets/              feuille de style, police (OFL) et son sous-ensemble, image source
 tools/make_wafer.py      génère l'image source (déterministe)
+tools/subset_font.py     produit le sous-ensemble latin + français de la police
+tools/avif_calibrate.py  calibre la qualité AVIF de l'étape 1 sur celle du WebP q80
 tools/measure.py         passage de mesure documenté dans Chrome (lance lui-même le serveur local)
 tools/report.py          génère PERFORMANCE.md et le bloc de résultats ci-dessus
 tools/check-project.mjs  vérifie que chaque commande et chaque document pointe vers un fichier existant

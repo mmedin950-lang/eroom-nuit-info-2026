@@ -10,7 +10,7 @@
 
 | Commande | Effet |
 |---|---|
-| `npm run build` | génère `dist/` ; échoue si la règle n'est pas tenue |
+| `npm run build` | génère `dist/` (environ 2 min 30 : recherche de la meilleure image AVIF) ; échoue si la règle n'est pas tenue, dans le monde AVIF comme dans le monde WebP |
 | `npm run verify` | vérification indépendante de `dist/` ; code de sortie 1 en cas de problème |
 | `npm run check` | intégrité du projet (`tools/check-project.mjs`) + build + verify |
 | `npm run serve` | sert `dist/` sur http://localhost:8080/ avec gzip |

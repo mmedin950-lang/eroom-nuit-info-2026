@@ -19,14 +19,27 @@ ver = json.loads((M / "verify.json").read_text())
 
 ko = lambda b: f"{b / 1024:.1f}".replace(".", ",")
 r3 = lambda x: f"{x:.3f}".replace(".", ",") if x is not None else "—"
-A, B, C, D, E, F, G, H = (run.get(k) for k in ("A_no_cache", "B_cache", "C_back", "D_reload", "E_direct", "F_mobile", "G_layout", "H_a11y"))
+A, B, C, D, E, F, G, H, I, J = (run.get(k) for k in ("A_no_cache", "B_cache", "C_back", "D_reload", "E_direct", "F_mobile", "G_layout", "H_a11y", "I_fallback", "J_no_js"))
 # runs made before the key rename stored the walk list under "walks"
 if isinstance(A.get("walks"), list): A["all_walks"] = A.pop("walks"); A["walks"] = len(A["all_walks"])
 steps = rap["steps"]
 ok = not run["problems"] and not ver["problems"]
 
+def img_cell(im):
+    if not im: return "aucune"
+    t = f"{im['file']} ({im['width']} px, {ko(im['bytes'])} ko)"
+    if im.get("fallback"): t += f" ; repli {im['fallback']['file']} ({im['fallback']['width']} px, {ko(im['fallback']['bytes'])} ko)"
+    return t
+first = steps[0]["image"]
+font = next(iter(sorted((ROOT / "dist" / "a").glob("*.woff2"))), None)
+first_txt = (f"{first['file'].rsplit('.', 1)[1].upper()} {first['width']} px q{first['quality']}"
+             + (f", repli {first['fallback']['file'].rsplit('.', 1)[1].upper()} {first['fallback']['width']} px q{first['fallback']['quality']}" if first.get("fallback") else "")
+             + (f", police WOFF2 {ko(font.stat().st_size)} ko" if font else ""))
+fbw = ver.get("fallback_world")
+prov = run.get("provenance", {})
+safe = f"{rap['safety_target']:.3f}".rstrip("0").replace(".", ",")
 ladder = "\n".join(
-    f"| {s['step']} | {s['name']} | " + (f"{s['image']['file']} ({s['image']['width']} px, {ko(s['image']['bytes'])} ko)" if s["image"] else "aucune")
+    f"| {s['step']} | {s['name']} | " + img_cell(s["image"])
     + f" | {ko(s['raw']['min'])} – {ko(s['raw']['max'])} | " + " | ".join(r3(s[m].get('worst_ratio')) for m in ("raw", "gz", "br")) + " |"
     for s in steps)
 walk = "\n".join(f"| {i + 1} | `{s['url']}` | {s['step']} | {ko(s['body'])} | {ko(s['wire'])} | {s['requests']} | "
@@ -39,11 +52,13 @@ summary = f"""| Indicateur | Résultat |
 |---|---|
 | Pages générées (3 langues × 5 pages × {len(steps)} étapes + accueil) | {ver['pages']} |
 | Liens internes vérifiés (tous) | {ver['links_checked']} — **{len(ver['problems'])} problème** |
-| Première page (français, complète) | {ko(steps[0]['pages']['fr/index'])} ko, **non gonflée** (WebP 1600 px q80, police WOFF2 18 ko) |
+| Première page (français, complète) | {ko(steps[0]['pages']['fr/index'])} ko, **non gonflée** ({first_txt}) |
 | Seuil minimum choisi | {rap['threshold_bytes'] // 1024} ko — étape {len(steps)} : {ko(steps[-1]['raw']['min'])} à {ko(steps[-1]['raw']['max'])} ko |
 | Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | {r3(ver['worst_ratio_above_threshold']['raw']['ratio'])} / {r3(ver['worst_ratio_above_threshold']['gz']['ratio'])} / {r3(ver['worst_ratio_above_threshold']['br']['ratio'])} (limite 0,667) |
 | Chrome réel sans cache : changements de page testés | {A['page_changes']} — **{A['violations']} violation**, pire rapport {r3(A['worst_ratio_above_threshold']['body'])} (décodé) / {r3(A['worst_ratio_above_threshold']['wire'])} (transféré) |
-| Pages ouvertes directement, poids mesuré = poids affiché | {E['pages'] - E['mismatches']} / {E['pages']} |
+| Pages ouvertes directement, poids mesuré = poids affiché (à 0,05 ko) | {E['pages'] - E['mismatches']} / {E['pages']} |
+| Navigateur sans AVIF (repli WebP) | {('pire rapport brut ' + r3(fbw['worst_ratio_above_threshold']['raw']['ratio']) + ' ; ') if fbw else ''}{('poids affiché = poids reçu sur ' + str(len(I['path'])) + ' pages') if I else 'sans objet'} |
+| JavaScript désactivé (avec et sans AVIF) | {(str(J['pages']) + ' pages, écart maximal ' + str(J['max_gap_kb']).replace('.', ',') + ' ko') if J else 'sans objet'} |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
 | Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | {ko(F['path'][0]['wire'])} ko en {F['path'][0]['load_ms']} ms à l'étape 1 → {ko(F['path'][-1]['wire'])} ko en {F['path'][-1]['load_ms']} ms à l'étape {len(steps)} |
 | Débordement horizontal sur 3 téléphones | {len(G['horizontal_overflow'])} / {G['page_views']} pages affichées |
@@ -54,7 +69,8 @@ perf = f"""# Rapport de performance EROOM
 
 Ce rapport est **généré** par `tools/report.py` à partir d'un seul passage documenté. Aucun chiffre n'est saisi à la main.
 
-- Passage : {run['started']} → {run['finished']} (UTC), commit du site `{run['commit']}`
+- Passage : {run['started']} → {run['finished']} (UTC)
+- Code testé : commit `{prov.get('commit', run['commit'])}` (branche `{prov.get('branch', '?')}`), arbre de travail {'propre' if prov.get('work_tree_clean') else '**modifié**'} ; empreinte SHA-256 du site testé : `{prov.get('dist_sha256', '?')}`
 - Navigateur : {run['browser']}
 - Serveur : `serve.mjs` (fichiers statiques, gzip niveau 6, `Cache-Control: max-age=3600`), comme un hébergeur statique
 - Verdict : **{'tout est conforme' if ok else 'PROBLÈMES : voir measures/run.json'}**
@@ -65,13 +81,13 @@ Ce rapport est **généré** par `tools/report.py` à partir d'un seul passage d
 
 ## Méthodologie
 
-**Poids d'une page** : somme des octets de toutes les ressources nécessaires à l'affichage (HTML, CSS, police, image), mesurée sans cache. Trois mesures indépendantes :
+**Poids d'une page** : somme des octets de toutes les ressources nécessaires à l'affichage (HTML, CSS, police, image), mesurée sans cache. L'image est servie en AVIF, avec un repli WebP (`<picture>`) pour les navigateurs qui ne lisent pas AVIF : la règle est vérifiée dans ces **deux mondes**, et le compteur affiche toujours le poids de ce que le navigateur a réellement chargé. Trois mesures indépendantes :
 
 1. **Construction** (`build.py`) : taille exacte des fichiers, en brut, gzip et brotli.
 2. **Vérificateur indépendant** (`verify.mjs`, Node, sans dépendance) : relit le HTML produit, retrouve chaque ressource et contrôle **chaque lien réel** du site selon la règle officielle : *poids ≤ 2/3 de la page précédente, ou ≤ seuil*. Il vérifie aussi que le compteur est présent partout et que le texte de chaque page est identique à toutes les étapes.
 3. **Navigateur réel** (`tools/measure.py`, Chrome piloté par le protocole DevTools) : octets décodés et octets réellement transférés (en-têtes et gzip compris), sur des parcours tirés au hasard qui cliquent de vrais liens, y compris les changements de langue.
 
-Le compteur affiché dans chaque page est mesuré par le navigateur du visiteur (Resource Timing API) et cumulé dans `sessionStorage`. Retour arrière et actualisation ne sont pas des changements de page : ils n'ajoutent que les octets réellement transférés.
+Le compteur affiché dans chaque page est mesuré par le navigateur du visiteur (Resource Timing API) et cumulé dans `sessionStorage` ; le poids calculé à la construction n'est que la valeur affichée sans JavaScript (le message `<noscript>` donne alors aussi le poids WebP). Les garanties affichées (« réduction garantie », « économie ») sont des bornes basses valables avec AVIF et avec WebP. Retour arrière et actualisation ne sont pas des changements de page : ils n'ajoutent que les octets réellement transférés.
 
 ## Échelle des étapes (construction)
 
@@ -79,7 +95,7 @@ Le compteur affiché dans chaque page est mesuré par le navigateur du visiteur 
 |---|---|---|---|---|---|---|
 {ladder}
 
-Le pire rapport compare la page **la plus lourde** de l'étape à la page **la plus légère** de l'étape précédente : la règle tient donc pour tout parcours possible. Le générateur vise 0,62 pour garder une marge après compression.
+Le pire rapport compare la page **la plus lourde** de l'étape à la page **la plus légère** de l'étape précédente : la règle tient donc pour tout parcours possible. Le générateur vise {safe}, sous la limite de 0,667, et la règle est revérifiée en brut, gzip et brotli à chaque construction.
 
 ## A. Sans cache : {A['walks']} parcours aléatoires de {A['clicks_per_walk']} clics
 
@@ -106,7 +122,7 @@ Le cache réduit peu le transfert pendant un parcours, et c'est attendu : chaque
 
 ## E. Ouverture directe de chaque page
 
-{E['pages']} adresses ouvertes directement (dont l'accueil) : statut 200 partout. Le poids mesuré par Chrome, le poids mesuré par le script de la page et le poids imprimé dans la page concordent à 0,1 ko près pour **{E['pages'] - E['mismatches']} / {E['pages']}** pages. Une page ouverte directement devient la première page de la visite : la règle s'applique à partir d'elle.
+{E['pages']} adresses ouvertes directement (dont l'accueil) : statut 200 partout. Le poids mesuré par Chrome, le poids mesuré par le script de la page et le poids affiché dans la page concordent à 0,05 ko près pour **{E['pages'] - E['mismatches']} / {E['pages']}** pages. Une page ouverte directement devient la première page de la visite : la règle s'applique à partir d'elle.
 
 ## F. Mobile : Pixel 7 (émulé), réseau bridé (150 ms d'aller-retour, 1,6 Mbit/s descendant, 0,75 Mbit/s montant), sans cache
 
@@ -120,6 +136,14 @@ Captures : `measures/screens/mobile-step1.png` à `mobile-step{len(steps)}.png`.
 
 - {G['page_views']} affichages sur {', '.join(G['devices'])} : {len(G['horizontal_overflow'])} débordement horizontal.
 - {H['tool'] if H else 'axe-core'} sur {H['pages'] if H else 0} pages (3 langues, toutes les étapes, accueil et mesure) : {H['pages_with_violations'] if H else 0} page avec violation WCAG 2.1 A/AA.
+
+## I. Navigateur sans AVIF (repli WebP)
+
+{('Pages servies sans leur `<source>` AVIF, comme les lit un navigateur sans AVIF : ' + str(len(I['path'])) + ' pages (3 langues, toutes les étapes). La règle tient sur ce parcours et le poids affiché égale le poids reçu (WebP) à 0,05 ko près. Contrôle statique du même monde par `verify.mjs` : pire rapport brut ' + r3(fbw['worst_ratio_above_threshold']['raw']['ratio']) + '.') if I and fbw else 'Sans objet.'}
+
+## J. JavaScript désactivé
+
+{(str(J['pages']) + " pages ouvertes sans JavaScript, avec AVIF puis sans AVIF : le poids affiché (ou, sans AVIF, le poids WebP donné par le message `<noscript>`) égale le poids reçu, écart maximal " + str(J['max_gap_kb']).replace('.', ',') + " ko. Le total de session n'est pas mesuré sans JavaScript, et le message le dit.") if J else 'Sans objet.'}
 
 ## Limites de la mesure
 
