@@ -11,13 +11,15 @@ Un site en français, anglais et arabe où **chaque changement de page pèse au 
 |---|---|
 | Pages générées (3 langues × 5 pages × 5 étapes + accueil) | 76 |
 | Liens internes vérifiés (tous) | 532 — **0 problème** |
-| Première page (français, complète) | 77,0 ko, **non gonflée** (WebP 1600 px q80, police WOFF2 18 ko) |
-| Seuil minimum choisi | 10 ko — étape 5 : 4,7 à 6,1 ko |
-| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,619 / 0,580 / 0,573 (limite 0,667) |
-| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
-| Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
+| Première page (français, complète) | 50,6 ko, **non gonflée** (AVIF 1600 px q56, repli WebP 1600 px q80, police WOFF2 13,2 ko) |
+| Seuil minimum choisi | 10 ko — étape 5 : 4,8 à 6,3 ko |
+| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,647 / 0,581 / 0,570 (limite 0,667) |
+| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,625 (décodé) / 0,526 (transféré) |
+| Pages ouvertes directement, poids mesuré = poids affiché (à 0,05 ko) | 76 / 76 |
+| Navigateur sans AVIF (repli WebP) | pire rapport brut 0,654 ; poids affiché = poids reçu sur 15 pages |
+| JavaScript désactivé (avec et sans AVIF) | 30 pages, écart maximal 0,049 ko |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
-| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 696 ms à l'étape 1 → 2,7 ko en 181 ms à l'étape 5 |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 47,1 ko en 563 ms à l'étape 1 → 2,8 ko en 179 ms à l'étape 5 |
 | Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
 | Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 
@@ -30,23 +32,26 @@ Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adres
 
 | Étape | Ce qui change |
 |---|---|
-| 1 · complète | police Fraunces (FR/EN), image WebP 1600 px q80, feuille de style |
-| 2 · sans police | polices du système, image réencodée |
-| 3 · image allégée | image plus petite |
+| 1 · complète | police Fraunces (FR/EN, sous-ensemble latin + français), image AVIF 1600 px (repli WebP 1600 px q80 pour les navigateurs sans AVIF), feuille de style |
+| 2 · sans police | polices du système, image réencodée (AVIF, ou WebP selon le navigateur) |
+| 3 · image allégée | image plus légère (AVIF, ou WebP selon le navigateur) |
 | 4 · tramage | image 1 bit en deux tons, styles intégrés à la page |
 | 5 · l'essentiel | HTML structuré sans image, sous 10 ko |
 
-À chaque étape, le générateur **dégrade le moins possible** : il cherche la meilleure image qui garde la page la plus lourde de l'étape sous 62 % de la page la plus légère de l'étape précédente. Il ne remplit jamais un budget. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
+À chaque étape, le générateur **dégrade le moins possible** : il cherche l'image AVIF de meilleure qualité d'affichage (SSIM) qui garde la page la plus lourde de l'étape sous 65,5 % de la page la plus légère de l'étape précédente (tant que la page dépasse le seuil de 10 ko ; en dessous, la règle est déjà tenue), et fait de même pour le repli WebP. La règle est vérifiée dans les deux cas (navigateur avec ou sans AVIF). Il ne remplit jamais un budget. Le compteur affiche le poids de ce que le navigateur a réellement chargé. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
 
 ## Arborescence
 
 ```
-build.py                 générateur (Python 3 + Pillow + brotli)
+build.py                 générateur (Python 3.13 ; dépendances exactes : requirements.txt)
+requirements.txt         Pillow (AVIF), numpy, brotli, pyoxipng, versions figées
 verify.mjs               vérificateur indépendant (Node 18+, aucune dépendance)
 serve.mjs                petit serveur statique avec gzip, pour les tests
 src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)
-src/assets/              feuille de style, police (OFL), image source
+src/assets/              feuille de style, police (OFL) et son sous-ensemble, image source
 tools/make_wafer.py      génère l'image source (déterministe)
+tools/subset_font.py     produit le sous-ensemble latin + français de la police
+tools/avif_calibrate.py  calibre la qualité AVIF de l'étape 1 sur celle du WebP q80
 tools/measure.py         passage de mesure documenté dans Chrome (lance lui-même le serveur local)
 tools/report.py          génère PERFORMANCE.md et le bloc de résultats ci-dessus
 tools/check-project.mjs  vérifie que chaque commande et chaque document pointe vers un fichier existant
@@ -60,7 +65,7 @@ PERFORMANCE.md           rapport de performance unifié
 ## Démarrage rapide
 
 ```
-pip install pillow brotli playwright
+pip install -r requirements.txt playwright
 npm install                   # axe-core, pour l'audit d'accessibilité
 npm run check                 # intégrité du projet + construction + vérification
 npm run serve                 # puis http://localhost:8080/
