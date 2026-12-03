@@ -125,7 +125,7 @@ def main():
                     if not rule_ok(a[m], c[m]): P.append(f"A walk {wi} [{m}] {a['url']} {a[m]} -> {c['url']} {c[m]}")
             for s in path:
                 P += [f"A {s['url']}: {e}" for e in s["errors"]] + [f"A {s['url']}: third party {u}" for u in s["third_party"]]
-                if s["live_kb"] is None or abs(s["live_kb"] - s["static_kb"]) > 0.1:
+                if s["live_kb"] is None or abs(s["live_kb"] - s["static_kb"]) > 0.051:
                     P.append(f"A {s['url']}: live {s['live_kb']} != printed {s['static_kb']}")
             if path[-1]["session_pages"] != STEPS + 1: P.append(f"A walk {wi}: session counted {path[-1]['session_pages']} pages")
             walks.append(path); ctx.close()
@@ -177,8 +177,9 @@ def main():
             except Exception: pass
             resp = page.goto(BASE + u); settle(page)
             t, mt = net.totals(), meter(page)
-            ok = resp.status == 200 and mt["live_kb"] is not None and abs(mt["live_kb"] - mt["static_kb"]) <= 0.1 \
-                 and abs(t["body"] / 1024 - mt["static_kb"]) <= 0.1
+            # displayed weight == bytes Chrome really received (DevTools), to the displayed precision
+            ok = resp.status == 200 and mt["live_kb"] is not None and abs(mt["live_kb"] - mt["static_kb"]) <= 0.051 \
+                 and abs(t["body"] / 1024 - mt["static_kb"]) <= 0.051
             mism += not ok
             if not ok: P.append(f"E /{u}: status {resp.status}, CDP {t['body']} B, live {mt['live_kb']} KB, printed {mt['static_kb']} KB")
             direct.append({"url": "/" + u, "status": resp.status, "body": t["body"], "wire": t["wire"],
@@ -256,8 +257,12 @@ def main():
                 for m in ("body", "wire"):
                     if not rule_ok(a[m], c[m]): P.append(f"I fallback [{m}] {a['url']} {a[m]} -> {c['url']} {c[m]}")
             P += [f"I {x['url']}: fallback loaded {x['images']}" for x in fb if any(i.endswith(".avif") for i in x["images"])]
+            # the meter must show the weight of what was really loaded (WebP here), not the AVIF one
+            P += [f"I {x['url']}: shows {x['printed_kb']} KB, real {x['body'] / 1024:.3f} KB (live {x['live_kb']})"
+                  for x in fb if x["printed_kb"] is None or abs(x["body"] / 1024 - x["printed_kb"]) > 0.051
+                  or x["live_kb"] is None or abs(x["body"] / 1024 - x["live_kb"]) > 0.051]
             run["I_fallback"] = {"how": "HTML served without <source> elements, as a browser without AVIF support would use it",
-                                 "path": fb, "note": "printed static weight is the AVIF one; the live meter shows the real fallback weight"}
+                                 "path": fb, "check": "shown page weight must equal the bytes really received (DevTools), to 0.1 KB"}
         b.close()
     run["finished"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (OUT / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False))

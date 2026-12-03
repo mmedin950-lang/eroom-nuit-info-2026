@@ -83,6 +83,15 @@ for (const file of files) {
   };
   if (modern.size) hasPicture = true;
   pages[file] = { w: weigh(modern), wf: weigh(fallback), links: [...links] };
+  // The weight printed in the page ("This page", first value of the meter) must be the page's
+  // real weight, to the displayed precision (0.1 KB). For <picture> pages it is the AVIF world;
+  // the live meter shows what the browser really loaded (checked in the browser, scenarios E and I).
+  const printed = html.match(/<aside class="m"[\s\S]*?<dd><b[^>]*>\s*([\d.,]+)\s*<\/b>/);
+  if (!printed) problems.push(`${rel(file)}: printed page weight not found`);
+  else {
+    const kb = parseFloat(printed[1].replace(',', '.')), real = pages[file].w.raw / 1024;
+    if (Math.abs(kb - real) > 0.05 + 1e-9) problems.push(`${rel(file)}: prints ${kb} KB, real weight ${real.toFixed(3)} KB`);
+  }
 }
 
 // same article text at every step (numbers excluded: the report tables hold measured values)
