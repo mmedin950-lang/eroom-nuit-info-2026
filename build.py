@@ -70,7 +70,8 @@ UI = {
    "full": "Économie vs version complète", "floor": "Seuil de {t} ko atteint",
    "live": "Mesuré par votre navigateur : {d} ko pour cette page, dont {t} ko transférés{r}.",
    "rel": " · {p} % par rapport à la page précédente",
-   "wait": "Mesure en direct…", "nojs": "Sans script, le poids affiché est celui calculé pour un navigateur qui lit AVIF, et le total de session n'est pas mesuré.",
+   "wait": "Mesure en direct…", "nojs": "Le total de session est mesuré par un petit script, désactivé ici.",
+   "nojsf": "Sans script, le poids affiché est celui d'un navigateur qui lit AVIF ; avec WebP, cette page pèse {wf} ko. Le total de session n'est pas mesuré.",
    "fig": "Image réencodée pour l'étape {k}.", "gone": "Image retirée à cette étape. Elle montrait : {alt}",
    "next": "Continuer la visite", "skip": "Aller au contenu", "nav": "Principale", "langs": "Langues",
    "meter": "Compteur EROOM", "foot": "Nuit de l'Info 2026 · défi EROOM (Université d'Angers) · méthode",
@@ -87,7 +88,8 @@ UI = {
    "full": "Saving vs full version", "floor": "{t} KB threshold reached",
    "live": "Measured by your browser: {d} KB for this page, {t} KB of it transferred{r}.",
    "rel": " · {p} % vs the previous page",
-   "wait": "Live measurement…", "nojs": "Without the script, the weight shown is the one computed for a browser that reads AVIF, and the session total is not measured.",
+   "wait": "Live measurement…", "nojs": "The session total is measured by a small script, disabled here.",
+   "nojsf": "Without the script, the weight shown is the one for a browser that reads AVIF; with WebP, this page weighs {wf} KB. The session total is not measured.",
    "fig": "Image re-encoded for step {k}.", "gone": "Image removed at this step. It showed: {alt}",
    "next": "Continue your visit", "skip": "Skip to content", "nav": "Main", "langs": "Languages",
    "meter": "EROOM meter", "foot": "Nuit de l'Info 2026 · EROOM challenge (Université d'Angers) · method",
@@ -104,7 +106,8 @@ UI = {
    "full": "التوفير مقارنة بالنسخة الكاملة", "floor": "تم بلوغ حد {t} ك.ب",
    "live": "قاسها متصفحك: {d} ك.ب لهذه الصفحة، منها {t} ك.ب منقولة{r}.",
    "rel": " · {p} % مقارنة بالصفحة السابقة",
-   "wait": "قياس مباشر…", "nojs": "من دون السكربت، الوزن المعروض هو المحسوب لمتصفح يقرأ AVIF، ولا يُقاس مجموع الجلسة.",
+   "wait": "قياس مباشر…", "nojs": "يُقاس مجموع الجلسة بسكربت صغير معطّل هنا.",
+   "nojsf": "من دون السكربت، الوزن المعروض هو وزنها في متصفح يقرأ AVIF؛ ومع WebP تزن هذه الصفحة {wf} ك.ب. ولا يُقاس مجموع الجلسة.",
    "fig": "صورة أُعيد ترميزها للخطوة {k}.", "gone": "أُزيلت الصورة في هذه الخطوة. كانت تُظهر: {alt}",
    "next": "تابع الزيارة", "skip": "انتقل إلى المحتوى", "nav": "القائمة الرئيسية", "langs": "اللغات",
    "meter": "عدّاد EROOM", "foot": "Nuit de l'Info 2026 · تحدي EROOM (جامعة أنجيه) · المنهجية",
@@ -231,12 +234,14 @@ def render(p, k, site, n, img):
     m = [f'<aside class="m" aria-label="{u["meter"]}"><p><strong>{u["step"].format(k=k + 1, n=N)}</strong> · '
          f'{u["steps"][k]}' + (f' · {u["floor"].format(t=THRESHOLD // 1024)}' if k == FLOOR else "") + "</p>",
          f"<dl>{dl}</dl>"]
+    # without JavaScript: a page with <picture> also gives its weight in the WebP world
+    nojs = u["nojsf"].format(wf=f"<b>{kb(mef, lang)}</b>") if img and img[3] else u["nojs"]
     if t["css"] == "full":
         bars = "".join(f'<span class="{"on" if i == k else "done" if i < k else ""}" '
                        f'style="height:{n.get(("hpct", i), 0):3d}%"></span>' for i in range(N))
         m.append(f'<div class="lad" aria-hidden="true">{bars}</div>')
     m.append(f'<p id="el" class="s" data-t="{html.escape(u["live"])}" data-r="{html.escape(u["rel"])}">'
-             f'{u["wait"]}</p><noscript><p>{u["nojs"]}</p></noscript></aside>')
+             f'{u["wait"]}</p><noscript><p>{nojs}</p></noscript></aside>')
 
     if img:
         src, w, h, avif = img
@@ -476,6 +481,10 @@ def main():
     root = (OUT / "fr" / "0" / "index.html").read_text("utf-8").replace("../../", "")
     rw = len(root.encode()) + sum(map(len, deps(0, "fr"))) + img_len(0, "modern")
     old, new = f'<b id="ew">{kb(n[("w", "fr", "index", 0)], "fr")}</b>', f'<b id="ew">{kb(rw, "fr")}</b>'
+    assert root.count(old) == 1 and len(old) == len(new)
+    root = root.replace(old, new)
+    rwf = len(root.encode()) + sum(map(len, deps(0, "fr"))) + img_len(0, "fallback")
+    old, new = f'<b>{kb(n[("wf", "fr", "index", 0)], "fr")}</b>', f'<b>{kb(rwf, "fr")}</b>'
     assert root.count(old) == 1 and len(old) == len(new)
     (OUT / "index.html").write_text(root.replace(old, new), "utf-8")
 
