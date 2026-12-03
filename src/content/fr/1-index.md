@@ -8,7 +8,7 @@ Pendant cinquante ans, la loi de Moore a doublé la puissance des processeurs to
 
 ## Ce site applique la règle à lui-même
 
-Cette première page est complète et construite normalement : une image WebP adaptée aux écrans haute densité, une police dessinée, une feuille de style. Elle n'est pas gonflée : aucun octet n'a été ajouté pour rendre la suite plus spectaculaire. C'est notre **point haut de référence**.
+Cette première page est complète et construite normalement : une image AVIF adaptée aux écrans haute densité, une police dessinée, une feuille de style. Elle n'est pas gonflée : aucun octet n'a été ajouté pour rendre la suite plus spectaculaire. C'est notre **point haut de référence**.
 
 À chaque clic, la page suivante pèse **au plus deux tiers** de la précédente, quelle que soit la page choisie, jusqu'au **seuil de {{SEUIL}} ko** que nous avons fixé. Le texte reste entier : on retire le décor, jamais l'information.
 

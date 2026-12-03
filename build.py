@@ -22,6 +22,10 @@ import gzip, html, io, json, re, shutil, sys
 from pathlib import Path
 import brotli
 from PIL import Image
+try:
+    import oxipng   # optional: lossless PNG optimisation (pip install pyoxipng)
+except ImportError:
+    oxipng = None
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
@@ -35,21 +39,27 @@ METRICS = ("raw", "gz", "br")
 
 # Steps. "fit": the image is searched, never padded.
 TIERS = [
-    {"font": True,  "css": "full", "img": "webp",   "fit": False},
-    {"font": False, "css": "full", "img": "webp",   "fit": True},
-    {"font": False, "css": "full", "img": "webp",   "fit": True},
+    {"font": True,  "css": "full", "img": "avif",   "fit": False},
+    {"font": False, "css": "full", "img": "avif",   "fit": True},
+    {"font": False, "css": "full", "img": "avif",   "fit": True},
     {"font": False, "css": "lite", "img": "dither", "fit": True},
     {"font": False, "css": "mini", "img": None,     "fit": False},
 ]
 N = len(TIERS)
 FLOOR = N - 1
-NATURAL_WEBP = (1600, 80)  # step 0: common practice for a hero image on retina screens
+NATURAL_WEBP = (1600, 80)  # step 0 fallback: common practice for a hero image on retina screens
+# Experiment A: AVIF first, WebP as <picture> fallback. Qualities calibrated by
+# tools/avif_calibrate.py: AVIF q56 has the SSIM of WebP q80 at 1600 px, and
+# Later steps: the AVIF with the best display quality that fits (see best_avif).
+NATURAL_AVIF = (1600, 56)
+AVIF_SPEED = 4
+FONT = "fraunces-700-latin.woff2"   # tools/subset_font.py: Latin + French, all OpenType features
 
 UI = {
  "fr": {"dir": "ltr", "name": "Français", "dec": ",", "kb": "ko",
    "steps": ["complète", "sans police", "image allégée", "tramage", "l'essentiel"],
-   "desc": ["police dessinée, image WebP {w} px, feuille de style",
-            "polices du système, image WebP {w} px", "image WebP {w} px",
+   "desc": ["police dessinée, image AVIF {w} px, feuille de style",
+            "polices du système, image AVIF {w} px", "image AVIF {w} px",
             "image en deux tons {w} px, styles intégrés", "texte structuré, sans image"],
    "step": "Étape {k} sur {n}", "page": "Cette page", "session": "Votre session",
    "pages": "pages vues :", "sent": "transférés", "atleast": "≥ {p} %", "cut": "Réduction garantie", "ref": "page de référence",
@@ -64,8 +74,8 @@ UI = {
    "stepli": "<strong>Étape {k} · {name}</strong> : {desc}. Au plus {max} ko."},
  "en": {"dir": "ltr", "name": "English", "dec": ".", "kb": "KB",
    "steps": ["complete", "no web font", "lighter image", "dithered", "essentials"],
-   "desc": ["designed typeface, {w} px WebP image, stylesheet",
-            "system fonts, {w} px WebP image", "{w} px WebP image",
+   "desc": ["designed typeface, {w} px AVIF image, stylesheet",
+            "system fonts, {w} px AVIF image", "{w} px AVIF image",
             "two-tone {w} px image, inline styles", "structured text, no image"],
    "step": "Step {k} of {n}", "page": "This page", "session": "Your session",
    "pages": "pages viewed:", "sent": "transferred", "atleast": "≥ {p} %", "cut": "Guaranteed reduction", "ref": "reference page",
@@ -80,8 +90,8 @@ UI = {
    "stepli": "<strong>Step {k} · {name}</strong>: {desc}. At most {max} KB."},
  "ar": {"dir": "rtl", "name": "العربية", "dec": ",", "kb": "ك.ب",
    "steps": ["كاملة", "بلا خط مخصص", "صورة أخف", "صورة نقطية", "الأساسي"],
-   "desc": ["صورة WebP بعرض {w} بكسل وملف تنسيق",
-            "خطوط النظام وصورة WebP بعرض {w} بكسل", "صورة WebP بعرض {w} بكسل",
+   "desc": ["صورة AVIF بعرض {w} بكسل وملف تنسيق",
+            "خطوط النظام وصورة AVIF بعرض {w} بكسل", "صورة AVIF بعرض {w} بكسل",
             "صورة بلونين بعرض {w} بكسل وتنسيق داخلي", "نص منظم بلا صورة"],
    "step": "الخطوة {k} من {n}", "page": "هذه الصفحة", "session": "جلستك",
    "pages": "الصفحات المعروضة:", "sent": "منقولة", "atleast": "{p} % على الأقل", "cut": "التخفيض المضمون", "ref": "الصفحة المرجعية",
@@ -178,7 +188,7 @@ def render(p, k, site, n, img):
             '<link rel="icon" href="data:,">']
     if t["css"] == "full": head.append(f'<link rel="stylesheet" href="{up}a/s.css">')
     if uses_font(k, lang):
-        head.append(f'<style>@font-face{{font-family:F;src:url({up}a/fraunces-700.woff2) format("woff2");'
+        head.append(f'<style>@font-face{{font-family:F;src:url({up}a/{FONT}) format("woff2");'
                     'font-weight:700;font-display:swap}:root{--fh:F,Georgia,serif}</style>')
     if t["css"] == "lite": head.append(f"<style>{CSS_LITE}</style>")
     if t["css"] == "mini": head.append(f"<style>{CSS_MINI}</style>")
@@ -217,9 +227,10 @@ def render(p, k, site, n, img):
              f'{u["wait"]}</p><noscript><p>{u["nojs"]}</p></noscript></aside>')
 
     if img:
-        src, w, h = img
-        fig = (f'<figure><img src="{up}a/i/{src}" width="{w}" height="{h}" alt="{html.escape(p["alt"])}">'
-               f'<figcaption>{u["fig"].format(k=k + 1)}</figcaption></figure>')
+        src, w, h, avif = img
+        tag = f'<img src="{up}a/i/{src}" width="{w}" height="{h}" alt="{html.escape(p["alt"])}">'
+        if avif: tag = f'<picture><source srcset="{up}a/i/{avif}" type="image/avif">{tag}</picture>'
+        fig = f'<figure>{tag}<figcaption>{u["fig"].format(k=k + 1)}</figcaption></figure>'
     else:
         fig = f'<p class="gone"><em>{html.escape(u["gone"].format(alt=p["alt"]))}</em></p>'
 
@@ -262,12 +273,63 @@ def enc_webp(width, q):
     im = scaled(width); b = io.BytesIO(); im.save(b, "WEBP", quality=q, method=6)
     return b.getvalue(), im.width, im.height
 
+_avif = {}
+def enc_avif(width, q):
+    if (width, q) not in _avif:
+        im = scaled(width); b = io.BytesIO(); im.save(b, "AVIF", quality=q, speed=AVIF_SPEED)
+        _avif[(width, q)] = (b.getvalue(), im.width, im.height)
+    return _avif[(width, q)]
+
+# Display quality: the image as the visitor sees it, i.e. resized to the display
+# width (1600 px = about 800 CSS px on a DPR-2 screen), compared with the source.
+# SSIM with a 7x7 uniform window, identical to skimage.metrics.structural_similarity
+# (default parameters, channel_axis=2), written with numpy only.
+DISPLAY = (1600, 900)
+def _ssim(a, b):
+    import numpy as np
+    def win(x):  # mean over every 7x7 window (valid region)
+        c = np.cumsum(np.cumsum(np.pad(x, ((1, 0), (1, 0))), 0), 1)
+        return (c[7:, 7:] - c[:-7, 7:] - c[7:, :-7] + c[:-7, :-7]) / 49
+    out = []
+    for ch in range(3):
+        x, y = a[..., ch].astype(np.float64), b[..., ch].astype(np.float64)
+        ux, uy = win(x), win(y); norm = 49 / 48
+        vx, vy, vxy = norm * (win(x * x) - ux * ux), norm * (win(y * y) - uy * uy), norm * (win(x * y) - ux * uy)
+        c1, c2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
+        out.append((((2 * ux * uy + c1) * (2 * vxy + c2)) / ((ux * ux + uy * uy + c1) * (vx + vy + c2))).mean())
+    return float(sum(out) / 3)
+_REF = None
+def display_quality(data):
+    import numpy as np
+    global _REF
+    if _REF is None: _REF = np.asarray(SOURCE.resize(DISPLAY, Image.LANCZOS))
+    im = Image.open(io.BytesIO(data)).convert("RGB").resize(DISPLAY, Image.BILINEAR)
+    return _ssim(_REF, np.asarray(im))
+
+def best_avif(budget):
+    """Among all widths, the AVIF that fits the budget with the best display quality."""
+    best = None
+    for width in range(1600, 399, -80):
+        lo, hi, got = 1, 90, None
+        while lo <= hi:
+            q = (lo + hi) // 2
+            data = enc_avif(width, q)
+            if len(data[0]) <= budget: got, lo = (data, q), q + 1
+            else: hi = q - 1
+        if got:
+            dq = display_quality(got[0][0])
+            if not best or dq > best[2]: best = (got[0], got[1], dq)
+    if not best: raise SystemExit(f"no AVIF fits in {budget} B")
+    return best[0], best[1]
+
 def enc_dither(width):
     g = scaled(width).convert("L").point(lambda v: min(255, int(v * 1.6)))
     pal = g.convert("1").convert("P")                      # Floyd-Steinberg
     pal.putpalette([27, 31, 42, 246, 243, 236] + [0] * 762)
     b = io.BytesIO(); pal.save(b, "PNG", optimize=True, bits=1)
-    return b.getvalue(), pal.width, pal.height
+    data = b.getvalue()
+    if oxipng: data = oxipng.optimize_from_memory(data, level=6, strip=oxipng.StripChunks.safe())
+    return data, pal.width, pal.height
 
 def best_webp(budget):
     """Largest width that still allows quality >= 50, else the best we can get."""
@@ -298,48 +360,65 @@ def main():
     allp = [p for l in LANGS for p in site[l]]
     if OUT.exists(): shutil.rmtree(OUT)
     (OUT / "a" / "i").mkdir(parents=True)
-    for f in ("s.css", "fraunces-700.woff2", "FRAUNCES-OFL.txt"):
+    for f in ("s.css", FONT, "FRAUNCES-OFL.txt"):
         shutil.copy(SRC / "assets" / f, OUT / "a" / f)
-    asset = {f: (OUT / "a" / f).read_bytes() for f in ("s.css", "fraunces-700.woff2")}
+    asset = {f: (OUT / "a" / f).read_bytes() for f in ("s.css", FONT)}
 
     def deps(k, lang):
         return ([asset["s.css"]] if TIERS[k]["css"] == "full" else []) + \
-               ([asset["fraunces-700.woff2"]] if uses_font(k, lang) else [])
+               ([asset[FONT]] if uses_font(k, lang) else [])
 
+    # images[k] = {"main": (name, data, w, h), "avif": (name, data, w, h) | None}
+    # Two worlds are built and checked: "modern" downloads the AVIF, "fallback" the <img src>.
     images, imgq = {}, {}
     def page_bytes(p, k, n):
         im = images.get(k)
-        return render(p, k, site, n, (im[0], im[2], im[3]) if im else None).encode()
+        if not im: return render(p, k, site, n, None).encode()
+        mn, av = im["main"], im["avif"]
+        dims = av or mn   # width/height attributes: the image modern browsers display
+        return render(p, k, site, n, (mn[0], dims[2], dims[3], av[0] if av else None)).encode()
+    def img_len(k, world):
+        im = images.get(k)
+        if not im: return 0
+        return len((im["avif"] if world == "modern" and im["avif"] else im["main"])[1])
 
-    # top-down: step 0 natural, each later step searched against the previous one
+    # top-down: step 0 natural, each later step searched against the previous one,
+    # separately in each world; a page under the threshold is always allowed.
     raw = {}
     for k in range(N):
         t = TIERS[k]
-        name = f"wafer-{k + 1}." + ("webp" if t["img"] == "webp" else "png")
         if t["img"]:
-            images[k] = (name, b"", 1600, 900)  # placeholder with 4-digit sizes
+            ext = "png" if t["img"] == "dither" else "webp"
+            ph = (f"wafer-{k + 1}.{ext}", b"", 1600, 900)
+            images[k] = {"main": ph, "avif": (f"wafer-{k + 1}.avif", b"", 1600, 900) if t["img"] == "avif" else None}
         fixed = {p_id(p): len(page_bytes(p, k, {})) + sum(map(len, deps(k, p["lang"]))) for p in allp}
-        if k == 0:
-            data, w, h = enc_webp(*NATURAL_WEBP); imgq[k] = NATURAL_WEBP[1]
-        elif t["img"]:
-            prev_min = min(raw[(i, k - 1)] for i in fixed)
-            budget = int(SAFE * prev_min) - max(fixed.values())
-            (data, w, h), imgq[k] = best_webp(budget) if t["img"] == "webp" else best_dither(budget)
-        if t["img"]:
-            images[k] = (name, data, w, h)
+        def budget(world):
+            prev_min = min(raw[(i, k - 1, world)] for i in fixed)
+            return int(max(SAFE * prev_min, THRESHOLD)) - max(fixed.values())
+        if t["img"] == "avif":
+            if k == 0:
+                av, imgq[(k, "avif")] = enc_avif(*NATURAL_AVIF), NATURAL_AVIF[1]
+                wb, imgq[(k, "webp")] = enc_webp(*NATURAL_WEBP), NATURAL_WEBP[1]
+            else:
+                av, imgq[(k, "avif")] = best_avif(budget("modern"))
+                wb, imgq[(k, "webp")] = best_webp(budget("fallback"))
+            images[k] = {"main": (f"wafer-{k + 1}.webp", *wb), "avif": (f"wafer-{k + 1}.avif", *av)}
+        elif t["img"] == "dither":
+            data, imgq[(k, "png")] = best_dither(min(budget("modern"), budget("fallback")))
+            images[k] = {"main": (f"wafer-{k + 1}.png", *data), "avif": None}
         for p in allp:
-            raw[(p_id(p), k)] = len(page_bytes(p, k, {})) + sum(map(len, deps(k, p["lang"]))) + \
-                                (len(images[k][1]) if t["img"] else 0)
+            for world in ("modern", "fallback"):
+                raw[(p_id(p), k, world)] = len(page_bytes(p, k, {})) + sum(map(len, deps(k, p["lang"]))) + img_len(k, world)
 
     comp = {"raw": len, "gz": lambda b: len(gzip.compress(b, 6, mtime=0)),
             "br": lambda b: len(brotli.compress(b, quality=11))}
 
-    def weights(n):
+    def weights(n, world="modern"):
         w = {m: {} for m in METRICS}
         for k in range(N):
             for p in allp:
                 pb = page_bytes(p, k, n)
-                img = len(images[k][1]) if k in images else 0
+                img = img_len(k, world)
                 for m in METRICS:
                     w[m][(p_id(p), k)] = comp[m](pb) + sum(comp[m](d) for d in deps(k, p["lang"])) + img
         return w
@@ -347,7 +426,7 @@ def main():
     n = {}
     for _ in range(3):  # numbers are fixed width; gz/br move by a few bytes, then stabilise
         w = weights(n)
-        n = {("imgw", k): images[k][2] for k in images}
+        n = {("imgw", k): (images[k]["avif"] or images[k]["main"])[2] for k in images}
         for (pid, k), v in w["raw"].items():
             n[("w", *pid.split("/"), k)] = v
         top = max(w["raw"].values())
@@ -359,7 +438,8 @@ def main():
                 for m in METRICS:
                     n[("ratio", m, k)] = max(w[m][(p_id(p), k)] for p in allp) / \
                                          min(w[m][(p_id(p), k - 1)] for p in allp)
-    assert w["raw"] == raw, "fixed-width numbers changed a page length"
+    assert w["raw"] == {(i, k): v for (i, k, wd), v in raw.items() if wd == "modern"}, "fixed-width numbers changed a page length"
+    wf = weights(n, "fallback")
 
     for k in range(N):
         for lang in LANGS:
@@ -367,7 +447,8 @@ def main():
             for p in site[lang]:
                 (d / f'{p["slug"]}.html').write_bytes(page_bytes(p, k, n))
         if k in images:
-            (OUT / "a" / "i" / images[k][0]).write_bytes(images[k][1])
+            for im in (images[k]["main"], images[k]["avif"]):
+                if im: (OUT / "a" / "i" / im[0]).write_bytes(im[1])
     # entry point: French step 1 home at the site root
     (OUT / "index.html").write_text((OUT / "fr" / "0" / "index.html").read_text("utf-8").replace("../../", ""), "utf-8")
 
@@ -376,21 +457,33 @@ def main():
                 "checked as max(step k+1) vs min(step k)",
         "threshold_bytes": THRESHOLD, "safety_target": SAFE, "steps": [
             {"step": k + 1, "name": UI["fr"]["steps"][k],
-             "image": ({"file": images[k][0], "bytes": len(images[k][1]), "width": images[k][2],
-                        "quality": imgq.get(k)} if k in images else None),
+             "image": ({"file": (images[k]["avif"] or images[k]["main"])[0],
+                        "bytes": len((images[k]["avif"] or images[k]["main"])[1]),
+                        "width": (images[k]["avif"] or images[k]["main"])[2],
+                        "quality": imgq.get((k, "avif"), imgq.get((k, "png"))),
+                        **({"fallback": {"file": images[k]["main"][0], "bytes": len(images[k]["main"][1]),
+                                         "width": images[k]["main"][2], "quality": imgq.get((k, "webp"))}}
+                           if images[k]["avif"] else {})} if k in images else None),
              **{m: {"min": min(w[m][(p_id(p), k)] for p in allp), "max": max(w[m][(p_id(p), k)] for p in allp),
                     **({"worst_ratio": round(n[("ratio", m, k)], 4)} if k else {})} for m in METRICS},
-             "pages": {p_id(p): w["raw"][(p_id(p), k)] for p in allp}}
+             "pages": {p_id(p): w["raw"][(p_id(p), k)] for p in allp},
+             "fallback_world": {m: {"min": min(wf[m][(p_id(p), k)] for p in allp), "max": max(wf[m][(p_id(p), k)] for p in allp),
+                                    **({"worst_ratio": round(max(wf[m][(p_id(p), k)] for p in allp) /
+                                                             min(wf[m][(p_id(p), k - 1)] for p in allp), 4)} if k else {})}
+                                for m in METRICS}}
             for k in range(N)]}
     (OUT / "rapport.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), "utf-8")
 
     print(f"{'step':>4} {'image':>22} {'raw min':>8} {'raw max':>8} " + " ".join(f"{m:>6}" for m in METRICS))
     for s in report["steps"]:
         im = f'{s["image"]["width"]}px {s["image"]["bytes"]}B' if s["image"] else "-"
+        if s["image"] and s["image"].get("fallback"): im += f' (webp {s["image"]["fallback"]["width"]}px {s["image"]["fallback"]["bytes"]}B)'
         print(f"{s['step']:>4} {im:>22} {s['raw']['min']:>8} {s['raw']['max']:>8} "
               + " ".join(f"{s[m].get('worst_ratio', 0):6.3f}" for m in METRICS))
     bad = [(s["step"], m) for s in report["steps"][1:] for m in METRICS
            if s[m]["worst_ratio"] > LIMIT and s[m]["max"] > THRESHOLD]
+    bad += [(s["step"], "fallback " + m) for s in report["steps"][1:] for m in METRICS
+            if s["fallback_world"][m]["worst_ratio"] > LIMIT and s["fallback_world"][m]["max"] > THRESHOLD]
     if report["steps"][-1]["raw"]["max"] > THRESHOLD: bad.append("floor above threshold")
     if bad: raise SystemExit(f"RULE VIOLATED: {bad}")
     print("OK: every possible page change respects the rule.")
