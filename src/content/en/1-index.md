@@ -8,7 +8,7 @@ For fifty years, Moore's law doubled processor power roughly every two years. So
 
 ## This site applies the rule to itself
 
-This first page is complete and built the normal way: an AVIF image sized for high-density screens, a designed typeface, a stylesheet. It is not inflated: not a single byte was added to make what follows look more impressive. It is our **reference high point**.
+This first page is complete and built the normal way: an AVIF or WebP image (depending on the browser) sized for high-density screens, a designed typeface, a stylesheet. It is not inflated: not a single byte was added to make what follows look more impressive. It is our **reference high point**.
 
 On every click, the next page weighs **at most two thirds** of the previous one, whichever page you choose, down to the **{{SEUIL}} KB threshold** we set. The text stays whole: we remove decoration, never information.
 

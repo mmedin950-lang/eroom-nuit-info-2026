@@ -60,7 +60,7 @@ PERFORMANCE.md           rapport de performance unifié
 ## Démarrage rapide
 
 ```
-pip install pillow brotli playwright
+pip install -r requirements.txt playwright
 npm install                   # axe-core, pour l'audit d'accessibilité
 npm run check                 # intégrité du projet + construction + vérification
 npm run serve                 # puis http://localhost:8080/

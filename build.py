@@ -18,14 +18,17 @@ weight and the running session total (sessionStorage), as the challenge asks.
 
 Usage: python3 build.py [outdir]
 """
-import gzip, html, io, json, re, shutil, sys
+import gzip, html, io, json, math, re, shutil, sys
 from pathlib import Path
 import brotli
 from PIL import Image
+from PIL import features
 try:
-    import oxipng   # optional: lossless PNG optimisation (pip install pyoxipng)
-except ImportError:
-    oxipng = None
+    import numpy, oxipng   # display-quality search, lossless PNG optimisation
+except ImportError as e:
+    raise SystemExit(f"missing dependency ({e.name}): pip install -r requirements.txt")
+if not features.check("avif"):
+    raise SystemExit("this Pillow cannot write AVIF: pip install -r requirements.txt (Pillow >= 11.3 wheels include it)")
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
@@ -58,52 +61,55 @@ FONT = "fraunces-700-latin.woff2"   # tools/subset_font.py: Latin + French, all 
 UI = {
  "fr": {"dir": "ltr", "name": "Français", "dec": ",", "kb": "ko",
    "steps": ["complète", "sans police", "image allégée", "tramage", "l'essentiel"],
-   "desc": ["police dessinée, image AVIF {w} px, feuille de style",
-            "polices du système, image AVIF {w} px", "image AVIF {w} px",
+   "desc": ["police dessinée, image AVIF {w} px ou WebP {wf} px selon le navigateur, feuille de style",
+            "polices du système, image AVIF {w} px ou WebP {wf} px selon le navigateur",
+            "image AVIF {w} px ou WebP {wf} px selon le navigateur",
             "image en deux tons {w} px, styles intégrés", "texte structuré, sans image"],
    "step": "Étape {k} sur {n}", "page": "Cette page", "session": "Votre session",
    "pages": "pages vues :", "sent": "transférés", "atleast": "≥ {p} %", "cut": "Réduction garantie", "ref": "page de référence",
    "full": "Économie vs version complète", "floor": "Seuil de {t} ko atteint",
    "live": "Mesuré par votre navigateur : {d} ko pour cette page, dont {t} ko transférés{r}.",
    "rel": " · {p} % par rapport à la page précédente",
-   "wait": "Mesure en direct…", "nojs": "Le total de session est mesuré par un petit script, désactivé ici.",
+   "wait": "Mesure en direct…", "nojs": "Sans script, le poids affiché est celui calculé pour un navigateur qui lit AVIF, et le total de session n'est pas mesuré.",
    "fig": "Image réencodée pour l'étape {k}.", "gone": "Image retirée à cette étape. Elle montrait : {alt}",
    "next": "Continuer la visite", "skip": "Aller au contenu", "nav": "Principale", "langs": "Langues",
    "meter": "Compteur EROOM", "foot": "Nuit de l'Info 2026 · défi EROOM (Université d'Angers) · méthode",
-   "th": ["Étape", "min", "max", "brut", "gzip", "brotli"], "cap": "Poids par étape ({u}, sans cache) et pire rapport avec l'étape précédente (limite 0,667)",
-   "stepli": "<strong>Étape {k} · {name}</strong> : {desc}. Au plus {max} ko."},
+   "th": ["Étape", "min", "max", "max WebP", "brut", "gzip", "brotli"], "cap": "Poids par étape ({u}, sans cache ; min et max avec AVIF, puis max avec WebP) et pire rapport avec l'étape précédente (limite 0,667)",
+   "stepli": "<strong>Étape {k} · {name}</strong> : {desc}. Au plus {max} ko{alt}.", "alt": " avec AVIF, {maxf} ko avec WebP"},
  "en": {"dir": "ltr", "name": "English", "dec": ".", "kb": "KB",
    "steps": ["complete", "no web font", "lighter image", "dithered", "essentials"],
-   "desc": ["designed typeface, {w} px AVIF image, stylesheet",
-            "system fonts, {w} px AVIF image", "{w} px AVIF image",
+   "desc": ["designed typeface, {w} px AVIF or {wf} px WebP image depending on the browser, stylesheet",
+            "system fonts, {w} px AVIF or {wf} px WebP image depending on the browser",
+            "{w} px AVIF or {wf} px WebP image depending on the browser",
             "two-tone {w} px image, inline styles", "structured text, no image"],
    "step": "Step {k} of {n}", "page": "This page", "session": "Your session",
    "pages": "pages viewed:", "sent": "transferred", "atleast": "≥ {p} %", "cut": "Guaranteed reduction", "ref": "reference page",
    "full": "Saving vs full version", "floor": "{t} KB threshold reached",
    "live": "Measured by your browser: {d} KB for this page, {t} KB of it transferred{r}.",
    "rel": " · {p} % vs the previous page",
-   "wait": "Live measurement…", "nojs": "The session total is measured by a small script, disabled here.",
+   "wait": "Live measurement…", "nojs": "Without the script, the weight shown is the one computed for a browser that reads AVIF, and the session total is not measured.",
    "fig": "Image re-encoded for step {k}.", "gone": "Image removed at this step. It showed: {alt}",
    "next": "Continue your visit", "skip": "Skip to content", "nav": "Main", "langs": "Languages",
    "meter": "EROOM meter", "foot": "Nuit de l'Info 2026 · EROOM challenge (Université d'Angers) · method",
-   "th": ["Step", "min", "max", "raw", "gzip", "brotli"], "cap": "Weight per step ({u}, no cache) and worst ratio to the previous step (limit 0.667)",
-   "stepli": "<strong>Step {k} · {name}</strong>: {desc}. At most {max} KB."},
+   "th": ["Step", "min", "max", "max WebP", "raw", "gzip", "brotli"], "cap": "Weight per step ({u}, no cache; min and max with AVIF, then max with WebP) and worst ratio to the previous step (limit 0.667)",
+   "stepli": "<strong>Step {k} · {name}</strong>: {desc}. At most {max} KB{alt}.", "alt": " with AVIF, {maxf} KB with WebP"},
  "ar": {"dir": "rtl", "name": "العربية", "dec": ",", "kb": "ك.ب",
    "steps": ["كاملة", "بلا خط مخصص", "صورة أخف", "صورة نقطية", "الأساسي"],
-   "desc": ["صورة AVIF بعرض {w} بكسل وملف تنسيق",
-            "خطوط النظام وصورة AVIF بعرض {w} بكسل", "صورة AVIF بعرض {w} بكسل",
+   "desc": ["صورة AVIF بعرض {w} بكسل أو WebP بعرض {wf} بكسل حسب المتصفح، وملف تنسيق",
+            "خطوط النظام وصورة AVIF بعرض {w} بكسل أو WebP بعرض {wf} بكسل حسب المتصفح",
+            "صورة AVIF بعرض {w} بكسل أو WebP بعرض {wf} بكسل حسب المتصفح",
             "صورة بلونين بعرض {w} بكسل وتنسيق داخلي", "نص منظم بلا صورة"],
    "step": "الخطوة {k} من {n}", "page": "هذه الصفحة", "session": "جلستك",
    "pages": "الصفحات المعروضة:", "sent": "منقولة", "atleast": "{p} % على الأقل", "cut": "التخفيض المضمون", "ref": "الصفحة المرجعية",
    "full": "التوفير مقارنة بالنسخة الكاملة", "floor": "تم بلوغ حد {t} ك.ب",
    "live": "قاسها متصفحك: {d} ك.ب لهذه الصفحة، منها {t} ك.ب منقولة{r}.",
    "rel": " · {p} % مقارنة بالصفحة السابقة",
-   "wait": "قياس مباشر…", "nojs": "يُقاس مجموع الجلسة بسكربت صغير معطّل هنا.",
+   "wait": "قياس مباشر…", "nojs": "من دون السكربت، الوزن المعروض هو المحسوب لمتصفح يقرأ AVIF، ولا يُقاس مجموع الجلسة.",
    "fig": "صورة أُعيد ترميزها للخطوة {k}.", "gone": "أُزيلت الصورة في هذه الخطوة. كانت تُظهر: {alt}",
    "next": "تابع الزيارة", "skip": "انتقل إلى المحتوى", "nav": "القائمة الرئيسية", "langs": "اللغات",
    "meter": "عدّاد EROOM", "foot": "Nuit de l'Info 2026 · تحدي EROOM (جامعة أنجيه) · المنهجية",
-   "th": ["الخطوة", "الأدنى", "الأقصى", "خام", "gzip", "brotli"], "cap": "الوزن لكل خطوة ({u}، بلا ذاكرة مؤقتة) وأسوأ نسبة مقارنة بالخطوة السابقة (الحد 0,667)",
-   "stepli": "<strong>الخطوة {k} · {name}</strong>: {desc}. {max} ك.ب على الأكثر."},
+   "th": ["الخطوة", "الأدنى", "الأقصى", "الأقصى WebP", "خام", "gzip", "brotli"], "cap": "الوزن لكل خطوة ({u}، بلا ذاكرة مؤقتة؛ الأدنى والأقصى مع AVIF ثم الأقصى مع WebP) وأسوأ نسبة مقارنة بالخطوة السابقة (الحد 0,667)",
+   "stepli": "<strong>الخطوة {k} · {name}</strong>: {desc}. {max} ك.ب على الأكثر{alt}.", "alt": " مع AVIF، و{maxf} ك.ب مع WebP"},
 }
 
 CSS_LITE = ("body{max-width:42rem;margin:0 auto;padding:0 1rem;font:1rem/1.6 system-ui,sans-serif;color:#1b1f2a;"
@@ -127,7 +133,7 @@ JS = ('<script>(function(){var D=document,h=D.documentElement,c=h.lang=="en"?"."
       '.forEach(function(e){d+=e.decodedBodySize||0;t+=e.transferSize||0});'
       'var v=performance.getEntriesByType("navigation")[0],y=v&&v.type,o=y=="back_forward"||y=="reload",'
       'r=!o&&S.p?l.dataset.r.replace("{p}",Math.round((d/S.p-1)*100)):"";S.t+=t;if(!o){S.d+=d;S.n++;S.p=d}'
-      'try{sessionStorage.setItem(K,JSON.stringify(S))}catch(e){}show(S);'
+      'try{sessionStorage.setItem(K,JSON.stringify(S))}catch(e){}show(S);$("ew").textContent=f(d);'
       'l.textContent=l.dataset.t.replace("{d}",f(d)).replace("{t}",f(t)).replace("{r}",r)},50)});'
       'addEventListener("pageshow",function(e){var S=e.persisted&&get();S&&show(S)})})()</script>')
 
@@ -173,6 +179,7 @@ def load_pages():
 # weight is written into it.
 def kb(b, lang): return f"{b / 1024:6.1f}".replace(".", UI[lang]["dec"])
 def pct(r):      return f"{max(0, round((1 - r) * 100)):3d}"
+def pct_floor(r): return f"{max(0, math.floor((1 - r) * 100 + 1e-9)):3d}"   # for "at least" claims
 def rat(r, lang): return f"{r:5.3f}".replace(".", UI[lang]["dec"])
 
 # ---------------------------------------------------------------- render ----
@@ -206,15 +213,20 @@ def render(p, k, site, n, img):
 
     me = n.get(("w", lang, p["slug"], k), 0)
     full = n.get(("w", lang, p["slug"], 0), 0)
-    rows = [(u["page"], f'<b>{kb(me, lang)}</b> {u["kb"]}'),
+    mef, fullf = n.get(("wf", lang, p["slug"], k), 0), n.get(("wf", lang, p["slug"], 0), 0)
+    # "This page": computed here for an AVIF browser; the script replaces it with the weight the
+    # browser really loaded (AVIF or WebP). Guarantees: lower bounds valid with AVIF AND with WebP.
+    rows = [(u["page"], f'<b id="ew">{kb(me, lang)}</b> {u["kb"]}'),
             (u["session"], f'<b id="es">—</b> {u["kb"]} · {u["pages"]} <span id="en">0</span> · '
                            f'<span id="et">—</span> {u["kb"]} {u["sent"]}')]
     if k == 0:
         rows.append((u["cut"], u["ref"]))
     else:
-        lo = n.get(("min", k - 1), 0)
-        rows.append((u["cut"], u["atleast"].format(p=pct(me / lo if lo else 0))))
-        rows.append((u["full"], f"{pct(me / full if full else 0)} %"))
+        lo, lof = n.get(("min", k - 1), 0), n.get(("minf", k - 1), 0)
+        worst = max(me / lo if lo else 1, mef / lof if lof else 1)
+        rows.append((u["cut"], u["atleast"].format(p=pct_floor(worst))))
+        worst = max(me / full if full else 1, mef / fullf if fullf else 1)
+        rows.append((u["full"], u["atleast"].format(p=pct_floor(worst))))
     dl = "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows)
     m = [f'<aside class="m" aria-label="{u["meter"]}"><p><strong>{u["step"].format(k=k + 1, n=N)}</strong> · '
          f'{u["steps"][k]}' + (f' · {u["floor"].format(t=THRESHOLD // 1024)}' if k == FLOOR else "") + "</p>",
@@ -250,7 +262,7 @@ def report_table(lang, n):
     out = [f'<table><caption>{u["cap"].format(u=u["kb"])}</caption><thead><tr>'
            + "".join(f"<th>{h}</th>" for h in u["th"]) + "</tr></thead><tbody>"]
     for k in range(N):
-        cells = [kb(n.get(("min", k), 0), lang), kb(n.get(("max", k), 0), lang)]
+        cells = [kb(n.get(("min", k), 0), lang), kb(n.get(("max", k), 0), lang), kb(n.get(("maxf", k), 0), lang)]
         cells += ["—"] * 3 if k == 0 else [rat(n.get(("ratio", m, k), 0), lang) for m in METRICS]
         out.append(f"<tr><td>{k + 1}</td>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
     out.append("</tbody></table>")
@@ -258,9 +270,12 @@ def report_table(lang, n):
 
 def steps_list(lang, n):
     u = UI[lang]
+    def alt(k):
+        if TIERS[k]["img"] != "avif": return ""
+        return u["alt"].format(maxf=kb(n.get(("maxf", k), 0), lang))
     items = [u["stepli"].format(k=k + 1, name=u["steps"][k],
-                                desc=u["desc"][k].format(w=f'{n.get(("imgw", k), 0):4d}'),
-                                max=kb(n.get(("max", k), 0), lang)) for k in range(N)]
+                                desc=u["desc"][k].format(w=f'{n.get(("imgw", k), 0):4d}', wf=f'{n.get(("imgwf", k), 0):4d}'),
+                                max=kb(n.get(("max", k), 0), lang), alt=alt(k)) for k in range(N)]
     return "<ol>" + "".join(f"<li>{i}</li>" for i in items) + "</ol>"
 
 # ---------------------------------------------------------------- images ----
@@ -328,7 +343,7 @@ def enc_dither(width):
     pal.putpalette([27, 31, 42, 246, 243, 236] + [0] * 762)
     b = io.BytesIO(); pal.save(b, "PNG", optimize=True, bits=1)
     data = b.getvalue()
-    if oxipng: data = oxipng.optimize_from_memory(data, level=6, strip=oxipng.StripChunks.safe())
+    data = oxipng.optimize_from_memory(data, level=6, strip=oxipng.StripChunks.safe())
     return data, pal.width, pal.height
 
 def best_webp(budget):
@@ -425,10 +440,16 @@ def main():
 
     n = {}
     for _ in range(3):  # numbers are fixed width; gz/br move by a few bytes, then stabilise
-        w = weights(n)
+        w, wfl = weights(n), weights(n, "fallback")
         n = {("imgw", k): (images[k]["avif"] or images[k]["main"])[2] for k in images}
+        n.update({("imgwf", k): images[k]["main"][2] for k in images})
         for (pid, k), v in w["raw"].items():
             n[("w", *pid.split("/"), k)] = v
+        for (pid, k), v in wfl["raw"].items():
+            n[("wf", *pid.split("/"), k)] = v
+        for k in range(N):
+            vals = [wfl["raw"][(p_id(p), k)] for p in allp]
+            n[("minf", k)], n[("maxf", k)] = min(vals), max(vals)
         top = max(w["raw"].values())
         for k in range(N):
             vals = [w["raw"][(p_id(p), k)] for p in allp]
@@ -454,7 +475,7 @@ def main():
     # (fixed-width number, so writing it does not change the length).
     root = (OUT / "fr" / "0" / "index.html").read_text("utf-8").replace("../../", "")
     rw = len(root.encode()) + sum(map(len, deps(0, "fr"))) + img_len(0, "modern")
-    old, new = f'<b>{kb(n[("w", "fr", "index", 0)], "fr")}</b>', f'<b>{kb(rw, "fr")}</b>'
+    old, new = f'<b id="ew">{kb(n[("w", "fr", "index", 0)], "fr")}</b>', f'<b id="ew">{kb(rw, "fr")}</b>'
     assert root.count(old) == 1 and len(old) == len(new)
     (OUT / "index.html").write_text(root.replace(old, new), "utf-8")
 
