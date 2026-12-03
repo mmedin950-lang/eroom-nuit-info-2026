@@ -23,8 +23,8 @@
     "max": 52198
    },
    "gz": {
-    "min": 33651,
-    "max": 47393
+    "min": 33663,
+    "max": 47413
    },
    "br": {
     "min": 32864,
@@ -53,8 +53,8 @@
      "max": 74876
     },
     "gz": {
-     "min": 56329,
-     "max": 70071
+     "min": 56341,
+     "max": 70091
     },
     "br": {
      "min": 55542,
@@ -83,9 +83,9 @@
     "worst_ratio": 0.647
    },
    "gz": {
-    "min": 19016,
-    "max": 19544,
-    "worst_ratio": 0.5808
+    "min": 19025,
+    "max": 19567,
+    "worst_ratio": 0.5813
    },
    "br": {
     "min": 18291,
@@ -116,9 +116,9 @@
      "worst_ratio": 0.6537
     },
     "gz": {
-     "min": 34098,
-     "max": 34627,
-     "worst_ratio": 0.6147
+     "min": 34107,
+     "max": 34650,
+     "worst_ratio": 0.615
     },
     "br": {
      "min": 33373,
@@ -148,9 +148,9 @@
     "worst_ratio": 0.6518
    },
    "gz": {
-    "min": 9347,
-    "max": 9864,
-    "worst_ratio": 0.5187
+    "min": 9356,
+    "max": 9885,
+    "worst_ratio": 0.5196
    },
    "br": {
     "min": 8615,
@@ -181,9 +181,9 @@
      "worst_ratio": 0.6517
     },
     "gz": {
-     "min": 19173,
-     "max": 19690,
-     "worst_ratio": 0.5775
+     "min": 19182,
+     "max": 19713,
+     "worst_ratio": 0.578
     },
     "br": {
      "min": 18441,
@@ -207,14 +207,14 @@
     "worst_ratio": 0.7417
    },
    "gz": {
-    "min": 5842,
-    "max": 6372,
-    "worst_ratio": 0.6817
+    "min": 5843,
+    "max": 6386,
+    "worst_ratio": 0.6826
    },
    "br": {
     "min": 5241,
-    "max": 5705,
-    "worst_ratio": 0.6622
+    "max": 5706,
+    "worst_ratio": 0.6623
    },
    "pages": {
     "fr/index": 9063,
@@ -240,14 +240,14 @@
      "worst_ratio": 0.431
     },
     "gz": {
-     "min": 5842,
-     "max": 6373,
-     "worst_ratio": 0.3324
+     "min": 5843,
+     "max": 6388,
+     "worst_ratio": 0.333
     },
     "br": {
      "min": 5241,
-     "max": 5736,
-     "worst_ratio": 0.311
+     "max": 5708,
+     "worst_ratio": 0.3095
     }
    }
   },
@@ -261,14 +261,14 @@
     "worst_ratio": 0.7547
    },
    "gz": {
-    "min": 2399,
-    "max": 2936,
-    "worst_ratio": 0.5026
+    "min": 2400,
+    "max": 2952,
+    "worst_ratio": 0.5052
    },
    "br": {
     "min": 1843,
-    "max": 2320,
-    "worst_ratio": 0.4427
+    "max": 2329,
+    "worst_ratio": 0.4444
    },
    "pages": {
     "fr/index": 5435,
@@ -294,14 +294,14 @@
      "worst_ratio": 0.7547
     },
     "gz": {
-     "min": 2399,
-     "max": 2937,
-     "worst_ratio": 0.5027
+     "min": 2400,
+     "max": 2953,
+     "worst_ratio": 0.5054
     },
     "br": {
      "min": 1843,
-     "max": 2315,
-     "worst_ratio": 0.4417
+     "max": 2318,
+     "worst_ratio": 0.4423
     }
    }
   }

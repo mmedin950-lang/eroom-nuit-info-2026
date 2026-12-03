@@ -13,13 +13,13 @@ Un site en français, anglais et arabe où **chaque changement de page pèse au 
 | Liens internes vérifiés (tous) | 532 — **0 problème** |
 | Première page (français, complète) | 50,6 ko, **non gonflée** (AVIF 1600 px q56, repli WebP 1600 px q80, police WOFF2 13,2 ko) |
 | Seuil minimum choisi | 10 ko — étape 5 : 4,8 à 6,3 ko |
-| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,647 / 0,581 / 0,570 (limite 0,667) |
+| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,647 / 0,581 / 0,569 (limite 0,667) |
 | Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,625 (décodé) / 0,526 (transféré) |
 | Pages ouvertes directement, poids mesuré = poids affiché (à 0,05 ko) | 76 / 76 |
 | Navigateur sans AVIF (repli WebP) | pire rapport brut 0,654 ; poids affiché = poids reçu sur 15 pages |
 | JavaScript désactivé (avec et sans AVIF) | 30 pages, écart maximal 0,049 ko |
 | Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
-| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 47,1 ko en 563 ms à l'étape 1 → 2,8 ko en 179 ms à l'étape 5 |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 47,1 ko en 563 ms à l'étape 1 → 2,8 ko en 169 ms à l'étape 5 |
 | Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
 | Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
 
