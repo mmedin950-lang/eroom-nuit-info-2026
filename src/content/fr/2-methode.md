@@ -15,7 +15,7 @@ Le compteur, lui, reste jusqu'au bout : c'est l'information que le défi demande
 
 ## Dégrader le moins possible
 
-Pour chaque étape, le générateur cherche la meilleure image possible sous une contrainte : la page la plus lourde de l'étape doit peser au plus 62 % de la page la plus légère de l'étape précédente. Cette marge sous les deux tiers protège la règle même après compression par le serveur.
+Pour chaque étape, le générateur cherche la meilleure image possible sous une contrainte : la page la plus lourde de l'étape doit peser au plus {{MARGE}} % de la page la plus légère de l'étape précédente. Cette marge sous les deux tiers protège la règle même après compression par le serveur.
 
 Le générateur ne remplit jamais un budget. Il réduit jusqu'à ce que la règle soit tenue, puis s'arrête. Ainsi, la règle tient pour **tous les parcours possibles**, pas seulement pour un parcours de démonstration.
 

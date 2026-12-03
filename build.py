@@ -35,7 +35,7 @@ SRC = ROOT / "src"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist"
 
 LIMIT = 2 / 3          # rule of the challenge
-SAFE = 0.62            # our target, leaves room for gzip / brotli
+SAFE = 0.655           # our target under 2/3 (0.667); checked on raw, gzip and brotli at every build
 THRESHOLD = 10 * 1024  # our minimum threshold, bytes
 LANGS = ["fr", "en", "ar"]
 METRICS = ("raw", "gz", "br")
@@ -255,7 +255,7 @@ def render(p, k, site, n, img):
 
     body = (p["body"].replace("{{RAPPORT}}", report_table(lang, n))
                      .replace("{{ETAPES}}", steps_list(lang, n))
-                     .replace("{{SEUIL}}", str(THRESHOLD // 1024)).replace("{{N}}", str(N)))
+                     .replace("{{SEUIL}}", str(THRESHOLD // 1024)).replace("{{MARGE}}", f"{SAFE * 100:g}".replace(".", u["dec"])).replace("{{N}}", str(N)))
     other = [q for q in pages if q is not p][0]
     nxt_link = (f'<p class="next">{u["next"]} : <a href="{up}{lang}/{nxt}/{other["slug"]}.html">'
                 f'{html.escape(other["title"])}</a></p>')
