@@ -1,0 +1,33 @@
+:root{--ink:#1b1f2a;--paper:#f6f3ec;--muted:#5b6170;--line:#d9d3c5;--acc:#2f5d50;--acc2:#b4532a;color-scheme:light}
+*{box-sizing:border-box}
+html{font-size:112.5%}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc);text-underline-offset:.18em}
+a:hover{color:var(--acc2)}
+a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.w{max-width:44rem;margin:0 auto;padding:0 1.25rem}
+header{border-bottom:1px solid var(--line);padding:.9rem 0}
+header .w{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:baseline}
+.brand{font-weight:700;letter-spacing:.02em;text-decoration:none;color:var(--ink)}
+nav ul{display:flex;flex-wrap:wrap;gap:.2rem 1rem;list-style:none;margin:0;padding:0}
+nav a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
+.m{margin:1.2rem 0;padding:.9rem 1rem;border:1px solid var(--line);border-left:4px solid var(--acc);background:#fff;font-size:.88rem;font-variant-numeric:tabular-nums}
+.m p{margin:.15rem 0}
+.m strong{font-size:1.05rem}
+.lad{display:flex;align-items:flex-end;gap:3px;height:42px;margin:.6rem 0 .2rem}
+.lad span{flex:1;background:var(--line);min-height:2px}
+.lad .on{background:var(--acc)}
+.lad .done{background:#9fb3ab}
+#live{color:var(--muted)}
+h1,h2{font-family:var(--fh,Georgia,serif);line-height:1.2;font-weight:700}
+h1{font-size:2.1rem;margin:1.4rem 0 .8rem}
+h2{font-size:1.35rem;margin:2rem 0 .6rem}
+figure{margin:1.2rem 0}
+figure img{display:block;width:100%;height:auto;border-radius:4px;background:#1b2233}
+figcaption{font-size:.82rem;color:var(--muted);margin-top:.35rem}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:.3rem .4rem;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.next{margin:2rem 0;padding:1rem;background:#fff;border:1px dashed var(--line)}
+footer{border-top:1px solid var(--line);margin-top:2.5rem;padding:1rem 0 2rem;font-size:.82rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){a{transition:color .15s}}
