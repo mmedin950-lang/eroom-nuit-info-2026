@@ -1,0 +1,21 @@
+{
+  "name": "eroom-nuit-info-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site EROOM : chaque page pèse au plus deux tiers de la précédente, jusqu'au seuil de 10 ko.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "python3 build.py dist",
+    "verify": "node verify.mjs dist",
+    "check": "node tools/check-project.mjs && npm run build && npm run verify",
+    "serve": "node serve.mjs dist 8080",
+    "test:browser": "python3 tools/measure.py",
+    "report": "python3 tools/report.py",
+    "test": "npm run check && npm run test:browser && npm run report"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1"
+  }
+}

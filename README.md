@@ -1,2 +1,74 @@
-# eroom-nuit-info-2026
-EROOM - Eco-design challenge project for Nuit de l'Info 2026
+# EROOM — la loi de Moore à l'envers
+
+**Nuit de l'Info 2026 · défi « Vous connaissez la loi de Moore ? découvrez EROOM !! »** (pôle Université d'Angers, thème éco-conception).
+
+Un site en français, anglais et arabe où **chaque changement de page pèse au plus deux tiers de la page précédente**, jusqu'au **seuil de 10 ko** que nous avons choisi. La première page est complète et construite normalement, sans octet ajouté. Un compteur visible sur tout le parcours affiche le poids de la page courante et le poids total de la session, mesurés par le navigateur du visiteur.
+
+## Résultats (dernier passage documenté)
+
+<!-- RESULTS:START (généré par tools/report.py) -->
+| Indicateur | Résultat |
+|---|---|
+| Pages générées (3 langues × 5 pages × 5 étapes + accueil) | 76 |
+| Liens internes vérifiés (tous) | 532 — **0 problème** |
+| Première page (français, complète) | 77,0 ko, **non gonflée** (WebP 1600 px q80, police WOFF2 18 ko) |
+| Seuil minimum choisi | 10 ko — étape 5 : 4,7 à 6,1 ko |
+| Pire rapport entre deux pages (au-dessus du seuil), brut / gzip / brotli | 0,619 / 0,580 / 0,573 (limite 0,667) |
+| Chrome réel sans cache : changements de page testés | 240 — **0 violation**, pire rapport 0,602 (décodé) / 0,545 (transféré) |
+| Pages ouvertes directement, poids mesuré = poids affiché | 76 / 76 |
+| Retour arrière / actualisation | 0 octet retransféré au retour ; aucun des deux n'est compté comme page vue |
+| Mobile (Pixel 7, 1,6 Mbit/s, 150 ms) | 73,7 ko en 696 ms à l'étape 1 → 2,7 ko en 181 ms à l'étape 5 |
+| Débordement horizontal sur 3 téléphones | 0 / 228 pages affichées |
+| Accessibilité (axe-core, WCAG 2.1 A/AA) | 0 page en défaut / 30 |
+
+Détails et méthodologie : [PERFORMANCE.md](PERFORMANCE.md).
+<!-- RESULTS:END -->
+
+## Comment ça marche
+
+Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adresse. Chaque page existe en 5 versions (`/fr/0/` … `/fr/4/`). Les liens de l'étape *k* mènent toujours à l'étape *k+1*, changement de langue compris. Pas de cookie, pas de serveur applicatif : l'étape est dans l'adresse.
+
+| Étape | Ce qui change |
+|---|---|
+| 1 · complète | police Fraunces (FR/EN), image WebP 1600 px q80, feuille de style |
+| 2 · sans police | polices du système, image réencodée |
+| 3 · image allégée | image plus petite |
+| 4 · tramage | image 1 bit en deux tons, styles intégrés à la page |
+| 5 · l'essentiel | HTML structuré sans image, sous 10 ko |
+
+À chaque étape, le générateur **dégrade le moins possible** : il cherche la meilleure image qui garde la page la plus lourde de l'étape sous 62 % de la page la plus légère de l'étape précédente. Il ne remplit jamais un budget. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
+
+## Arborescence
+
+```
+build.py                 générateur (Python 3 + Pillow + brotli)
+verify.mjs               vérificateur indépendant (Node 18+, aucune dépendance)
+serve.mjs                petit serveur statique avec gzip, pour les tests
+src/content/{fr,en,ar}/  contenu en Markdown (5 pages par langue)
+src/assets/              feuille de style, police (OFL), image source
+tools/make_wafer.py      génère l'image source (déterministe)
+tools/measure.py         passage de mesure documenté dans Chrome (lance lui-même le serveur local)
+tools/report.py          génère PERFORMANCE.md et le bloc de résultats ci-dessus
+tools/check-project.mjs  vérifie que chaque commande et chaque document pointe vers un fichier existant
+package.json             commandes npm (build, verify, check, test:browser, report, test)
+measures/                résultats du passage de référence (JSON + captures mobiles)
+docs/                    guides d'exécution locale et de déploiement
+REQUIREMENTS.md          conditions officielles → implémentation → preuve
+PERFORMANCE.md           rapport de performance unifié
+```
+
+## Démarrage rapide
+
+```
+pip install pillow brotli playwright
+npm install                   # axe-core, pour l'audit d'accessibilité
+npm run check                 # intégrité du projet + construction + vérification
+npm run serve                 # puis http://localhost:8080/
+npm test                      # check + passage complet dans Chrome + régénération des rapports
+```
+
+Détails : [docs/LOCAL.md](docs/LOCAL.md) · Déploiement : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
+## Crédits
+
+Méthode EROOM : [Boavizta](https://boavizta.org/eroom), CC BY-SA 4.0. Police Fraunces : SIL OFL 1.1 (`src/assets/FRAUNCES-OFL.txt`). Image : générée par `tools/make_wafer.py`.
