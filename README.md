@@ -1,4 +1,8 @@
+<p align="center"><img src="docs/logo/eroom-logo.svg" alt="EROOM : cinq barres, chacune aux deux tiers de la précédente, et la ligne du seuil de 10 ko" height="80"></p>
+
 # EROOM — la loi de Moore à l'envers
+
+**Site publié : https://mmedin950-lang.github.io/eroom-nuit-info-2026/**
 
 **Nuit de l'Info 2026 · défi « Vous connaissez la loi de Moore ? découvrez EROOM !! »** (pôle Université d'Angers, thème éco-conception).
 
@@ -73,6 +77,16 @@ npm test                      # check + passage complet dans Chrome + régénér
 ```
 
 Détails : [docs/LOCAL.md](docs/LOCAL.md) · Déploiement : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
+## Identité visuelle
+
+Le logo (`docs/logo/`) montre la règle du défi : cinq barres, chacune aux deux tiers de la précédente, et la ligne
+pointillée du seuil de 10 ko, sous laquelle seule la dernière descend. Il est en SVG, dessiné en tracés, sans police
+ni image (icône : 538 octets).
+
+**Il n'est volontairement pas intégré au site.** Dans un projet dont le sujet est le poids, le logo le plus léger est
+celui qu'on ne charge pas : la marque y reste le mot « EROOM » en texte, qui n'ajoute aucun octet. La page 4 est
+d'ailleurs à 132 octets du seuil de 10 ko, moins que l'icône elle-même.
 
 ## Crédits
 
