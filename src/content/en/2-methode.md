@@ -15,7 +15,7 @@ The meter stays until the end: it is the information the challenge asks for.
 
 ## Degrade as little as possible
 
-For each step, the generator looks for the best possible image under one constraint: the heaviest page of the step must weigh at most {{MARGE}} % of the lightest page of the previous step. This margin below two thirds protects the rule even after server compression.
+For each step, the generator looks for the best possible image under one constraint: as long as the page is above the {{SEUIL}} KB threshold, the heaviest page of the step must weigh at most {{MARGE}} % of the lightest page of the previous step; under the threshold, the official rule is already met. This margin below two thirds is checked on raw weight and after compression (gzip, brotli).
 
 The generator never fills a budget. It reduces until the rule holds, then stops. The rule therefore holds for **every possible path**, not just a demo path.
 

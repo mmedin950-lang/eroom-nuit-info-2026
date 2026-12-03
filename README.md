@@ -38,7 +38,7 @@ Le poids d'une page dépend du **nombre de pages déjà vues**, pas de son adres
 | 4 · tramage | image 1 bit en deux tons, styles intégrés à la page |
 | 5 · l'essentiel | HTML structuré sans image, sous 10 ko |
 
-À chaque étape, le générateur **dégrade le moins possible** : il cherche l'image AVIF de meilleure qualité d'affichage (SSIM) qui garde la page la plus lourde de l'étape sous 65,5 % de la page la plus légère de l'étape précédente, et fait de même pour le repli WebP. La règle est vérifiée dans les deux cas (navigateur avec ou sans AVIF). Il ne remplit jamais un budget. Le compteur affiche le poids de ce que le navigateur a réellement chargé. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
+À chaque étape, le générateur **dégrade le moins possible** : il cherche l'image AVIF de meilleure qualité d'affichage (SSIM) qui garde la page la plus lourde de l'étape sous 65,5 % de la page la plus légère de l'étape précédente (tant que la page dépasse le seuil de 10 ko ; en dessous, la règle est déjà tenue), et fait de même pour le repli WebP. La règle est vérifiée dans les deux cas (navigateur avec ou sans AVIF). Il ne remplit jamais un budget. Le compteur affiche le poids de ce que le navigateur a réellement chargé. Le texte de chaque page est identique à toutes les étapes ; seul le décor disparaît.
 
 ## Arborescence
 

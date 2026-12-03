@@ -32,8 +32,10 @@ def img_cell(im):
     return t
 first = steps[0]["image"]
 font = next(iter(sorted((ROOT / "dist" / "a").glob("*.woff2"))), None)
-first_txt = (f"{first['file'].rsplit('.', 1)[1].upper()} {first['width']} px q{first['quality']}"
-             + (f", repli {first['fallback']['file'].rsplit('.', 1)[1].upper()} {first['fallback']['width']} px q{first['fallback']['quality']}" if first.get("fallback") else "")
+FMT = {"avif": "AVIF", "webp": "WebP", "png": "PNG"}
+fmt = lambda f: FMT.get(f.rsplit(".", 1)[1], f)
+first_txt = (f"{fmt(first['file'])} {first['width']} px q{first['quality']}"
+             + (f", repli {fmt(first['fallback']['file'])} {first['fallback']['width']} px q{first['fallback']['quality']}" if first.get("fallback") else "")
              + (f", police WOFF2 {ko(font.stat().st_size)} ko" if font else ""))
 fbw = ver.get("fallback_world")
 prov = run.get("provenance", {})
@@ -95,7 +97,7 @@ Le compteur affiché dans chaque page est mesuré par le navigateur du visiteur 
 |---|---|---|---|---|---|---|
 {ladder}
 
-Le pire rapport compare la page **la plus lourde** de l'étape à la page **la plus légère** de l'étape précédente : la règle tient donc pour tout parcours possible. Le générateur vise {safe}, sous la limite de 0,667, et la règle est revérifiée en brut, gzip et brotli à chaque construction.
+Le pire rapport compare la page **la plus lourde** de l'étape à la page **la plus légère** de l'étape précédente : la règle tient donc pour tout parcours possible. Tant qu'une page dépasse le seuil de {rap['threshold_bytes'] // 1024} ko, le générateur vise {safe}, sous la limite de 0,667 ; sous le seuil, il garde seulement la page sous {rap['threshold_bytes'] // 1024} ko, ce que la règle officielle autorise. La règle est revérifiée en brut, gzip et brotli à chaque construction.
 
 ## A. Sans cache : {A['walks']} parcours aléatoires de {A['clicks_per_walk']} clics
 
@@ -139,7 +141,7 @@ Captures : `measures/screens/mobile-step1.png` à `mobile-step{len(steps)}.png`.
 
 ## I. Navigateur sans AVIF (repli WebP)
 
-{('Pages servies sans leur `<source>` AVIF, comme les lit un navigateur sans AVIF : ' + str(len(I['path'])) + ' pages (3 langues, toutes les étapes). La règle tient sur ce parcours et le poids affiché égale le poids reçu (WebP) à 0,05 ko près. Contrôle statique du même monde par `verify.mjs` : pire rapport brut ' + r3(fbw['worst_ratio_above_threshold']['raw']['ratio']) + '.') if I and fbw else 'Sans objet.'}
+{('Navigateur sans AVIF simulé en remplaçant `type="image/avif"` par un type inconnu de même longueur : le navigateur ignore la source AVIF et charge le WebP, sans que le HTML change de taille. ' + str(len(I['path'])) + ' pages (3 langues, toutes les étapes) : la règle tient sur ce parcours et le poids affiché égale le poids reçu (WebP) à 0,05 ko près. Contrôle statique du même monde par `verify.mjs` : pire rapport brut ' + r3(fbw['worst_ratio_above_threshold']['raw']['ratio']) + '.') if I and fbw else 'Sans objet.'}
 
 ## J. JavaScript désactivé
 
