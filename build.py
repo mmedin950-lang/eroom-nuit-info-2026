@@ -450,7 +450,13 @@ def main():
             for im in (images[k]["main"], images[k]["avif"]):
                 if im: (OUT / "a" / "i" / im[0]).write_bytes(im[1])
     # entry point: French step 1 home at the site root
-    (OUT / "index.html").write_text((OUT / "fr" / "0" / "index.html").read_text("utf-8").replace("../../", ""), "utf-8")
+    # The root copy has shorter paths, so it is a few bytes lighter: it prints its OWN weight
+    # (fixed-width number, so writing it does not change the length).
+    root = (OUT / "fr" / "0" / "index.html").read_text("utf-8").replace("../../", "")
+    rw = len(root.encode()) + sum(map(len, deps(0, "fr"))) + img_len(0, "modern")
+    old, new = f'<b>{kb(n[("w", "fr", "index", 0)], "fr")}</b>', f'<b>{kb(rw, "fr")}</b>'
+    assert root.count(old) == 1 and len(old) == len(new)
+    (OUT / "index.html").write_text(root.replace(old, new), "utf-8")
 
     report = {
         "rule": "weight(next) <= 2/3 * weight(previous) or weight(next) <= threshold; "
