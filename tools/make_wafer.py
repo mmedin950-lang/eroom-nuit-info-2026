@@ -1,4 +1,4 @@
-"""Generate the single source artwork: a silicon wafer seen from above.
+"""Generate the single source artwork (no added noise, no padding): a silicon wafer seen from above.
 Deterministic (seeded) so builds are reproducible."""
 import numpy as np, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -28,13 +28,11 @@ gx = ((x - cx) % die < 2) | ((y - cy) % die < 2)
 img[(d < R) & gx] *= 0.35
 cells = rng.random((H // 3 + 1, W // 3 + 1))
 tex = np.kron(cells, np.ones((3, 3)))[:H, :W]
-img[d < R] *= (0.78 + 0.32 * tex[d < R])[..., None]
+img[d < R] *= (0.90 + 0.12 * tex[d < R])[..., None]
 # notch + rim
 img[(d > R - 3) & (d < R + 2)] = [210, 220, 235]
 img[(np.hypot(x - cx, y - (cy + R)) < 18)] = bg[(np.hypot(x - cx, y - (cy + R)) < 18)]
-# film grain everywhere (honest weight for the "abundance" tier)
-img += rng.normal(0, 7, img.shape)
 im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 im = im.filter(ImageFilter.GaussianBlur(0.6))
-im.save(sys.argv[1], quality=97)
+im.save(sys.argv[1])  # PNG master, lossless
 print("ok", im.size)

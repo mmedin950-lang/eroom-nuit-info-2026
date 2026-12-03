@@ -1,3 +1,4 @@
 dist/
 __pycache__/
 browser-walks.json
+node_modules/

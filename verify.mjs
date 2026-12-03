@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Independent EROOM verifier (zero dependency).
-// It ignores how the site was built: it parses every HTML page in dist/,
-// finds every resource the page loads and every internal link it offers,
-// then checks the challenge rule on EVERY real link (page P -> page Q):
-//   weight(Q) <= 2/3 * weight(P)        while weight(P) > threshold
-//   weight(Q) <= threshold              once the threshold is reached
-// for three metrics: raw bytes, gzip (level 6) and brotli (quality 11).
-// Exit code 1 on any violation, so it can gate a deployment.
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+// Independent EROOM verifier (zero dependency). It ignores how the site was
+// built: it parses every HTML page in dist/, adds up every resource the page
+// loads and checks, on EVERY real internal link P -> Q, the official rule:
+//   "Le poids d'une page doit être inférieur ou égal aux deux tiers de celui
+//    de la précédente, ou inférieur ou égal à votre seuil."
+// for three metrics: raw bytes, gzip (level 6), brotli (quality 11).
+// It also checks that every page shows the EROOM meter (page + session), that
+// the article text is identical at every step, and that no hidden request
+// (favicon, third party) can add bytes. Exit code 1 on any problem.
+import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 
@@ -15,6 +16,7 @@ const DIST = resolve(process.argv[2] || 'dist');
 const THRESHOLD = 10 * 1024;
 const LIMIT = 2 / 3;
 const COMPRESSIBLE = /\.(html|css|js|json|svg|txt)$/;
+const M = ['raw', 'gz', 'br'];
 
 const files = [];
 (function walk(d) {
@@ -24,67 +26,88 @@ const files = [];
   }
 })(DIST);
 
-const size = {};
+const cache = {};
 function sizes(path) {
-  if (size[path]) return size[path];
-  const b = readFileSync(path);
-  const c = COMPRESSIBLE.test(path);
-  return (size[path] = {
+  if (cache[path]) return cache[path];
+  const b = readFileSync(path), c = COMPRESSIBLE.test(path);
+  return (cache[path] = {
     raw: b.length,
     gz: c ? gzipSync(b, { level: 6 }).length : b.length,
     br: c ? brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length : b.length,
   });
 }
+const rel = (p) => relative(DIST, p) || '.';
+const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/[\d\s.,]+/g, ' ').trim();
 
-const pages = {};
-const problems = [];
+const pages = {}, problems = [], articles = {};
 for (const file of files) {
   const html = readFileSync(file, 'utf8');
-  const res = new Set();
-  const links = new Set();
+  const res = new Set(), links = new Set();
   const local = (u) => !/^(https?:|data:|mailto:|#)/.test(u);
   for (const [, u] of html.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/g))
-    if (local(u) && !/\.html$/.test(u)) res.add(resolve(dirname(file), u));
+    if (!local(u) && !u.startsWith('data:') && !/^https?:/.test(u)) continue;
+    else if (/^https?:/.test(u)) problems.push(`${rel(file)}: third-party resource ${u}`);
+    else if (local(u) && !/\.html$/.test(u)) res.add(resolve(dirname(file), u));
   for (const [, u] of html.matchAll(/url\(([^)"']+)\)/g)) if (local(u)) res.add(resolve(dirname(file), u));
   for (const [, u] of html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/g))
     if (local(u)) links.add(resolve(dirname(file), u.split('#')[0]));
-  if (!/<link rel="icon" href="data:,">/.test(html)) problems.push(`${rel(file)}: no empty favicon (browser will request /favicon.ico)`);
+  if (!html.includes('<link rel="icon" href="data:,">')) problems.push(`${rel(file)}: favicon would be requested`);
+  for (const id of ['es', 'en', 'et', 'el'])
+    if (!html.includes(`id="${id}"`)) problems.push(`${rel(file)}: EROOM meter element #${id} missing`);
+  if (!/getEntriesByType/.test(html)) problems.push(`${rel(file)}: live measurement script missing`);
+  const art = html.match(/<article>([\s\S]*?)<\/article>/);
+  if (!art) problems.push(`${rel(file)}: no <article>`);
+  else {
+    const key = rel(file).replace(/\/\d+\//, '/*/');
+    (articles[key] ||= []).push([rel(file), text(art[1])]);
+  }
   const w = { ...sizes(file) };
   for (const r of res) {
     if (!existsSync(r)) { problems.push(`${rel(file)}: missing resource ${rel(r)}`); continue; }
     const s = sizes(r);
-    for (const m of ['raw', 'gz', 'br']) w[m] += s[m];
+    for (const m of M) w[m] += s[m];
   }
-  pages[file] = { w, links: [...links], res: [...res].map(rel) };
+  pages[file] = { w, links: [...links] };
 }
-function rel(p) { return relative(DIST, p) || '.'; }
 
-let checked = 0, worst = { raw: 0, gz: 0, br: 0 }, worstAt = {};
+// same article text at every step (numbers excluded: the report tables hold measured values)
+let textGroups = 0;
+for (const [key, list] of Object.entries(articles)) {
+  if (list.length < 2) continue;
+  textGroups++;
+  for (const [f, t] of list) if (t !== list[0][1]) problems.push(`text differs between ${list[0][0]} and ${f}`);
+}
+
+let checked = 0;
+const worst = Object.fromEntries(M.map((m) => [m, [0, '']]));
 for (const [p, P] of Object.entries(pages)) {
   for (const q of P.links) {
     const Q = pages[q];
     if (!Q) { problems.push(`${rel(p)}: broken link ${rel(q)}`); continue; }
     checked++;
-    for (const m of ['raw', 'gz', 'br']) {
-      const a = P.w[m], b = Q.w[m];
-      if (a > THRESHOLD) {
-        const r = b / a;
-        if (r > worst[m]) { worst[m] = r; worstAt[m] = `${rel(p)} -> ${rel(q)}`; }
-        if (r > LIMIT) problems.push(`[${m}] ${rel(p)} (${a} B) -> ${rel(q)} (${b} B): ratio ${r.toFixed(3)} > 0.667`);
-      } else if (b > THRESHOLD) {
-        problems.push(`[${m}] ${rel(p)} is under the threshold but links to ${rel(q)} (${b} B) above it`);
-      }
+    for (const m of M) {
+      const a = P.w[m], b = Q.w[m], r = b / a;
+      if (b > THRESHOLD && r > worst[m][0]) worst[m] = [r, `${rel(p)} -> ${rel(q)}`];
+      if (!(b <= LIMIT * a || b <= THRESHOLD))
+        problems.push(`[${m}] ${rel(p)} (${a} B) -> ${rel(q)} (${b} B): ratio ${r.toFixed(3)} and above threshold`);
     }
   }
 }
 
-const n = Object.keys(pages).length;
 const all = Object.values(pages).map((x) => x.w.raw);
-console.log(`pages: ${n}   internal links checked: ${checked}   heaviest: ${Math.max(...all)} B   lightest: ${Math.min(...all)} B`);
-for (const m of ['raw', 'gz', 'br']) console.log(`worst ratio ${m.padEnd(3)}: ${worst[m].toFixed(3)}  (${worstAt[m]})`);
+const summary = {
+  pages: files.length, links_checked: checked, article_groups_compared: textGroups,
+  heaviest_raw: Math.max(...all), lightest_raw: Math.min(...all),
+  worst_ratio_above_threshold: Object.fromEntries(M.map((m) => [m, { ratio: +worst[m][0].toFixed(4), link: worst[m][1] }])),
+  problems,
+};
+writeFileSync(join(DIST, 'verify.json'), JSON.stringify(summary, null, 1));
+console.log(`pages: ${files.length}   internal links checked: ${checked}   article texts compared: ${textGroups} groups`);
+console.log(`heaviest: ${summary.heaviest_raw} B   lightest: ${summary.lightest_raw} B`);
+for (const m of M) console.log(`worst ratio ${m.padEnd(3)} (pages above threshold): ${worst[m][0].toFixed(3)}  ${worst[m][1]}`);
 if (problems.length) {
   console.log(`\nFAIL — ${problems.length} problem(s):`);
   problems.slice(0, 40).forEach((x) => console.log('  ' + x));
   process.exit(1);
 }
-console.log('\nPASS — every link of the site respects the EROOM rule (2/3 per page change, floor 10 KB).');
+console.log('\nPASS — every link respects the rule (≤ 2/3 of the previous page, or ≤ 10 KB); meter on every page; text identical at every step.');
